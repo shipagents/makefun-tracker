@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>make.fun 参赛追踪器</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #1a1d24; --border: #2a2e38;
+    --text: #e8eaf0; --muted: #9aa1b1; --accent: #ffb340;
+    --green: #3ecf8e; --blue: #5aa9ff; --gray: #8a8f9c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 24px 16px 48px; max-width: 960px; margin: 0 auto;
+  }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .countdown {
+    background: linear-gradient(135deg, #2a1f0a, #1a1d24);
+    border: 1px solid var(--accent); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 16px; text-align: center;
+  }
+  .countdown .label { color: var(--muted); font-size: 13px; }
+  .countdown .name { font-size: 18px; font-weight: 600; margin: 4px 0; }
+  .countdown .timer {
+    font-size: 40px; font-weight: 700; color: var(--accent);
+    font-variant-numeric: tabular-nums; letter-spacing: 1px;
+  }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .card .k { color: var(--muted); font-size: 13px; }
+  .card .v { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--border); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--green); border-radius: 4px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .controls .group { display: flex; gap: 6px; }
+  button, select {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 14px; font-size: 14px; cursor: pointer;
+  }
+  button.on { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 600; }
+  .controls .spacer { flex: 1; }
+  .controls label { color: var(--muted); font-size: 13px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline;
+  }
+  .item .name { font-size: 16px; font-weight: 600; flex: 1 1 220px; }
+  .badge { font-size: 12px; padding: 2px 9px; border-radius: 20px; white-space: nowrap; }
+  .badge.active { background: rgba(62,207,142,.15); color: var(--green); }
+  .badge.pending { background: rgba(90,169,255,.15); color: var(--blue); }
+  .badge.done { background: rgba(138,143,156,.18); color: var(--gray); }
+  .meta { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .meta b { color: var(--text); font-weight: 600; }
+  .note { color: var(--muted); font-size: 13px; flex-basis: 100%; }
+  .empty { color: var(--muted); text-align: center; padding: 32px 0; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 28px; text-align: center; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+  <h1>🏆 make.fun 参赛追踪器</h1>
+  <p class="sub">截止时间、排名、奖金、结果日期，一处看清。数据在 <code>data.js</code> 里，改完刷新即可。</p>
+
+  <div class="countdown" id="countdown"></div>
+  <div class="cards" id="cards"></div>
+
+  <div class="controls">
+    <div class="group" id="filters">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="active">进行中</button>
+      <button data-f="pending">待结果</button>
+      <button data-f="done">已出结果</button>
+    </div>
+    <div class="spacer"></div>
+    <label for="sort">排序</label>
+    <select id="sort">
+      <option value="deadline">按截止时间</option>
+      <option value="results">按结果日期</option>
+      <option value="prize">按奖池</option>
+    </select>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <footer>
+    Built with AI agents · 数据为作者真实参赛记录（示例）·
+    <a href="https://make.fun">make.fun</a>
+  </footer>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var contests = window.CONTESTS || [];
+  var summary = window.SUMMARY || { invested: 0, claimThreshold: 0.25 };
+  var STATUS = { active: "进行中", pending: "待结果", done: "已出结果" };
+  var filter = "all";
+
+  function fmtMoney(n) {
+    if (n == null) return "—";
+    return "$" + (Math.abs(n) < 0.01 && n !== 0 ? n.toFixed(5) : n.toFixed(2));
+  }
+  function fmtDateTime(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    function p(x) { return (x < 10 ? "0" : "") + x; }
+    return (d.getMonth() + 1) + "/" + d.getDate() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  // ---- 下一截止倒计时 ----
+  function nextDeadline() {
+    var now = Date.now(), best = null;
+    contests.forEach(function (c) {
+      if (c.status === "active" && c.deadline) {
+        var t = new Date(c.deadline).getTime();
+        if (t > now && (!best || t < best.t)) best = { c: c, t: t };
+      }
+    });
+    return best;
+  }
+  function renderCountdown() {
+    var el = document.getElementById("countdown");
+    var next = nextDeadline();
+    if (!next) {
+      el.innerHTML = '<div class="label">下一截止</div><div class="name">暂无进行中的截止</div>';
+      return;
+    }
+    var diff = next.t - Date.now();
+    var s = Math.floor(diff / 1000);
+    var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
+        m = Math.floor(s % 3600 / 60), sec = s % 60;
+    function p(x) { return (x < 10 ? "0" : "") + x; }
+    var timer = (d > 0 ? d + " 天 " : "") + p(h) + ":" + p(m) + ":" + p(sec);
+    el.innerHTML =
+      '<div class="label">下一截止 · ' + fmtDateTime(next.c.deadline) + '</div>' +
+      '<div class="name">' + next.c.name + '</div>' +
+      '<div class="timer">' + timer + '</div>';
+  }
+
+  // ---- 汇总卡片 ----
+  function renderCards() {
+    var totalAward = contests.reduce(function (sum, c) { return sum + (c.award || 0); }, 0);
+    var pct = Math.min(100, totalAward / summary.claimThreshold * 100);
+    var counts = { active: 0, pending: 0, done: 0 };
+    contests.forEach(function (c) { if (counts[c.status] != null) counts[c.status]++; });
+    document.getElementById("cards").innerHTML =
+      '<div class="card"><div class="k">参赛总数</div><div class="v">' + contests.length + '</div>' +
+        '<div class="meta">进行中 ' + counts.active + ' · 待结果 ' + counts.pending + ' · 已出结果 ' + counts.done + '</div></div>' +
+      '<div class="card"><div class="k">总投入</div><div class="v">' + fmtMoney(summary.invested) + '</div>' +
+        '<div class="meta">只打免费场</div></div>' +
+      '<div class="card"><div class="k">累计奖金（含参与奖）</div><div class="v">' + fmtMoney(totalAward) + '</div>' +
+        '<div class="meta">距 ' + fmtMoney(summary.claimThreshold) + ' 提现门槛 ' + pct.toFixed(2) + '%</div>' +
+        '<div class="bar"><div style="width:' + Math.max(pct, 0.5) + '%"></div></div></div>';
+  }
+
+  // ---- 列表 ----
+  function sortKey(c, mode) {
+    if (mode === "prize") return -c.prize;
+    if (mode === "results") return c.resultsDate ? new Date(c.resultsDate).getTime() : Infinity;
+    return c.deadline ? new Date(c.deadline).getTime()
+         : c.resultsDate ? new Date(c.resultsDate).getTime() : Infinity;
+  }
+  function renderList() {
+    var mode = document.getElementById("sort").value;
+    var rows = contests
+      .filter(function (c) { return filter === "all" || c.status === filter; })
+      .slice()
+      .sort(function (a, b) { return sortKey(a, mode) - sortKey(b, mode); });
+    var el = document.getElementById("list");
+    if (!rows.length) { el.innerHTML = '<div class="empty">这个状态下还没有比赛</div>'; return; }
+    el.innerHTML = rows.map(function (c) {
+      var parts = [];
+      parts.push('<span class="name">' + c.name + '</span>');
+      parts.push('<span class="badge ' + c.status + '">' + (STATUS[c.status] || c.status) + '</span>');
+      parts.push('<span class="meta">奖池 <b>$' + c.prize + '</b> / ' + c.places + ' 名</span>');
+      if (c.deadline) parts.push('<span class="meta">截止 <b>' + fmtDateTime(c.deadline) + '</b></span>');
+      parts.push('<span class="meta">结果 <b>' + (c.resultsDate || "待定") + '</b></span>');
+      if (c.rank) parts.push('<span class="meta">排名 <b>' + c.rank + '</b></span>');
+      if (c.award != null) parts.push('<span class="meta">奖金 <b>' + fmtMoney(c.award) + '</b></span>');
+      if (c.note) parts.push('<span class="note">' + c.note + '</span>');
+      return '<div class="item">' + parts.join("") + '</div>';
+    }).join("");
+  }
+
+  document.getElementById("filters").addEventListener("click", function (e) {
+    if (e.target.tagName !== "BUTTON") return;
+    filter = e.target.getAttribute("data-f");
+    var btns = this.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("on", btns[i] === e.target);
+    renderList();
+  });
+  document.getElementById("sort").addEventListener("change", renderList);
+
+  renderCards();
+  renderList();
+  renderCountdown();
+  setInterval(renderCountdown, 1000);
+})();
+</script>
+</body>
+</html>
