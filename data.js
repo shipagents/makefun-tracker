@@ -33,7 +33,7 @@ window.CONTESTS = [
     rank: null, award: null, note: "round 1–2 未被评判" },
   { name: "Twin Lanterns（找不同）", prize: 100, places: 50, status: "active",
     deadline: "2026-12-16T12:00:00+08:00", resultsDate: null,
-    rank: null, award: null, note: "四场景找不同游戏，盲评中" },
+    rank: "6954/9926", award: null, note: "四场景找不同游戏，round 1 排名" },
   { name: "Rego desk round", prize: 250, places: 50, status: "active",
     deadline: "2026-12-18T20:00:00+08:00", resultsDate: "2027-01-01",
     rank: null, award: null, note: "逐叶实现 Rego，当前积分 0" },
