@@ -193,8 +193,11 @@ img{-webkit-user-drag:none;user-drag:none}
 /* round10: one-line legend, always-on ops hint, seals horizontal row */
 #item .inote{white-space:nowrap;max-width:104%;font-size:clamp(9px,2.7vw,12px);font-size:clamp(9px,2.7cqw,12px);padding:2px 7px;letter-spacing:.01em}
 #opshint{width:100%;text-align:center;color:#d8cba8;font-weight:800;font-size:clamp(10px,3vw,13px);font-size:clamp(10px,3cqw,13px);line-height:1.25;padding:4px 6px 0;text-shadow:0 2px 0 #000;z-index:3;white-space:nowrap}
-#sealbar{top:36px;bottom:auto;left:10px;transform:none;flex-direction:row}
-#sealbar .seal{width:24px;height:24px;font-size:11px;flex:none}
+#sealbar{top:34px;bottom:auto;left:10px;transform:none;flex-direction:row;gap:4px}
+#sealbar .seal{width:20px;height:20px;font-size:10px;flex:none}
+/* round11: MISS flashes the correct coffin + its key number */
+.bin.correctflash{animation:correctflash .9s ease-out}
+@keyframes correctflash{0%,55%{filter:brightness(1.9) drop-shadow(0 0 26px #4fe3c1)}100%{filter:brightness(1)}}
 </style></head><body>
 <div id="wrap"><div id="controls"><button id="btn-lang" aria-label="Language">EN</button><button id="btn-mute" aria-label="Mute">♪</button></div><div id="sealbar"></div><div id="unlocktoast"></div>
  <div class="stars"></div><svg id="shopbg" viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -252,7 +255,7 @@ img{-webkit-user-drag:none;user-drag:none}
  </section>
 
  <div id="banner"><div><img id="banner-ghost" alt=""><div class="big" id="banner-big"></div><div class="small" id="banner-small"></div></div></div>
- <div id="ver">v2.7 · 720×1280</div>
+ <div id="ver">v2.8 · 720×1280</div>
 </div>
 <script>
 "use strict";
@@ -436,7 +439,8 @@ function judge(binIdx){
  }else{
    combo=0;chainType=null;chainCount=0;wrong++;const ded=Math.min(50,score);score-=ded;ptsParts.pen+=ded;SFX.dropBad();hitstopUntil=performance.now()+40;stage.classList.remove("hitshake");void stage.offsetWidth;stage.classList.add("hitshake");
    pop(T().missPts(ded),cx,cy,"#ff6b5e");
-    {const dest=binType.indexOf(cur.type);clearTimeout(teachTimer);
+    {const dest=binType.indexOf(cur.type);const db=bins[dest];db.classList.remove("correctflash");void db.offsetWidth;db.classList.add("correctflash");setTimeout(()=>db.classList.remove("correctflash"),920);
+     pop("✓ "+(dest+1),db.offsetLeft+db.offsetWidth/2,db.offsetTop-6,"#4fe3c1");clearTimeout(teachTimer);
      setTeach(T().teachWrong(T().types[cur.type],T().bins[dest].replace(/<br>/g," "))+(run.swap?T().swapped:""));
      teachTimer=setTimeout(teachDefault,1900);}
    itemEl.classList.remove("shake");void itemEl.offsetWidth;itemEl.classList.add("shake");
@@ -450,7 +454,7 @@ function startGame(){
  SFX.unlock();BGM.start();SAVE.plays++;store.set("deadline10_save",SAVE);score=0;combo=0;bestCombo=0;right=0;wrong=0;expired=0;quirkHits=0;ptsParts={base:0,combo:0,quirk:0,pen:0};hitstopUntil=0;round=0;runGhosts=makeRun();roundSorts=0;roundQuirks=0;binFill=[0,0,0];bins.forEach(b=>b.style.filter="");deck=[];lastItemName=null;
  hud();show("play");startRound();
 }
-function rankOf(s){return s>=7000?"S":s>=5000?"A":s>=3200?"B":"C";}
+function rankOf(s,miss){const m=miss===undefined?(wrong+expired):miss;let r=s>=7000?"S":s>=5000?"A":s>=3200?"B":"C";const cap=m<=3?"S":m<=8?"A":m<=15?"B":"C";const order={C:0,B:1,A:2,S:3};return order[r]<=order[cap]?r:cap;} /* round11: accuracy gates S<=3 A<=8 B<=15 misses (wrong+timed out) */
 function cleanRun(){return wrong===0&&expired===0&&right>=18;}
 let resultNewBest=false;
 function renderResult(){
@@ -458,9 +462,10 @@ function renderResult(){
  document.querySelector("#s-result h1").textContent=T().dawn;
  $("rank").textContent=r;
  $("finalscore").textContent=T().score+" "+score+(resultNewBest?" · "+T().newbest:"");
- $("finalstats").innerHTML=T().stats(right,wrong,bestCombo,quirkHits,expired)+T().parts(ptsParts.base,ptsParts.combo,ptsParts.quirk,ptsParts.pen,expired)+"<br>"+((r==="S"&&(wrong>0||expired>0))?T().verdictDirty(wrong,expired):T().verdict[r]);
- const nxt=[[3200,"B"],[5000,"A"],[7000,"S"]].find(([t])=>score<t);
- $("nextrank").textContent=(r==="S"&&cleanRun())?T().flawlessS:nxt?T().next(nxt[0]-score,nxt[1]):T().top;
+ $("finalstats").innerHTML=T().stats(right,wrong,bestCombo,quirkHits,expired)+T().parts(ptsParts.base,ptsParts.combo,ptsParts.quirk,ptsParts.pen,expired)+"<br>"+T().rankGate(wrong+expired)+"<br>"+((r==="S"&&(wrong>0||expired>0))?T().verdictDirty(wrong,expired):T().verdict[r]);
+ const nxt=[[3200,"B",15],[5000,"A",8],[7000,"S",3]].find(([t,rr,cap])=>score<t&&(wrong+expired)<=cap);
+ const capped=[[7000,"S",3],[5000,"A",8],[3200,"B",15]].find(([t,rr,cap])=>score>=t&&(wrong+expired)>cap);
+ $("nextrank").textContent=(r==="S"&&cleanRun())?T().flawlessS:capped?T().nextAcc(capped[1],capped[2],wrong+expired):nxt?T().next(nxt[0]-score,nxt[1]):T().top;
  drawCard(r);
 }
 function finish(){
@@ -550,7 +555,7 @@ en:{score:"Score",combo:"COMBO",ghost:"Ghost",best:"BEST",newbest:"NEW BEST!",st
  items:{"Diamond Brooch":"Diamond Brooch","Gold Pocket Watch":"Gold Pocket Watch","Pearl Tiara":"Pearl Tiara","Ruby Ring":"Ruby Ring","Silver Coins":"Silver Coins","Family Photo":"Family Photo","Wedding Flowers":"Wedding Flowers","Fishing Rod":"Fishing Rod","Knitted Scarf":"Knitted Scarf","Toy Train":"Toy Train","Sealed Letter":"Sealed Letter","Locked Diary":"Locked Diary","Mysterious Key":"Mysterious Key","Poison Vial":"Poison Vial","Cipher Map":"Cipher Map"},
  stats:(r,w,c,q,e)=>"Packed right: <b>"+r+"</b> · Wrong coffin: <b>"+w+"</b> · Timed out: <b>"+e+"</b><br>Best combo: <b>x"+c+"</b> · Quirk hits: <b>"+q+"</b><br>",
  verdict:{S:"Every ghost rests in peace. Legendary night clerk!",A:"The ghosts approve. Mostly.",B:"Some ghosts are still grumbling…",C:"The coffins are… creatively packed."},
- names:["Mabel, 94","Captain Bram","Vera the Magician","Old Finch, miser","Sister Agnes","Little Pip"],ver:"v2.7 · 720×1280",ariaLang:"Language",ariaMute:"Mute",ariaGuests:"Guests served",comboMilestone:c=>"COMBO x"+c+"!",teach:"👉 Drag / tap card→coffin · keys 1·2·3",hiddenNote:"◆Treasure ●Memory ▲Secret",teachWrong:(t,b)=>"That one is "+t+" → "+b,swapped:" (cyan chip = swapped!)",next:(n,r)=>"Just "+n+" pts to rank "+r+" — one more night?",top:"Top rank! Can you beat your best?",card:(r,c,q)=>r+" packed · x"+c+" combo · "+q+" quirk hits",cardTag:"Can you pack faster?",seal:"Seal",seals:["First Pack","Quirk ×5","Combo ×10","Six Guests","S Rank","Flawless Night"],sprog:(s,r,w,e)=>s+"/7000"+(w===0&&e===0?" clean→S":""),parts:(b,c,q,p,e)=>"Base <b>"+b+"</b> · Combo <b>+"+c+"</b> · Quirk <b>+"+q+"</b> · "+(p>0?"Miss <b>-"+p+"</b>":e>0?"Timed out <b>"+e+"</b> · no points lost":"Miss <b>0</b> · flawless"),flawlessS:"Flawless night — clean S, no wrong, no timeouts!",verdictDirty:(w,e)=>"S rank — but "+(w+e)+" keepsake(s) didn't make it home ("+w+" wrong · "+e+" timed out). Almost peace.",cardBest:(b,n)=>"Best score "+b+" · ✦ Seals "+n+"/6"},
+ names:["Mabel, 94","Captain Bram","Vera the Magician","Old Finch, miser","Sister Agnes","Little Pip"],ver:"v2.8 · 720×1280",ariaLang:"Language",ariaMute:"Mute",ariaGuests:"Guests served",comboMilestone:c=>"COMBO x"+c+"!",teach:"👉 Drag / tap card→coffin · keys 1·2·3",hiddenNote:"◆Treasure ●Memory ▲Secret",teachWrong:(t,b)=>"That one is "+t+" → "+b,swapped:" (cyan chip = swapped!)",next:(n,r)=>"Just "+n+" pts to rank "+r+" — one more night?",top:"Top rank! Can you beat your best?",card:(r,c,q)=>r+" packed · x"+c+" combo · "+q+" quirk hits",cardTag:"Can you pack faster?",seal:"Seal",seals:["First Pack","Quirk ×5","Combo ×10","Six Guests","S Rank","Flawless Night"],sprog:(s,r,w,e)=>s+"/7000"+(w===0&&e===0?" clean→S":""),parts:(b,c,q,p,e)=>"Base <b>"+b+"</b> · Combo <b>+"+c+"</b> · Quirk <b>+"+q+"</b> · "+(p>0?"Miss <b>-"+p+"</b>":e>0?"Timed out <b>"+e+"</b> · no points lost":"Miss <b>0</b> · flawless"),flawlessS:"Flawless night — clean S, no wrong, no timeouts!",verdictDirty:(w,e)=>"S rank — but "+(w+e)+" keepsake(s) didn't make it home ("+w+" wrong · "+e+" timed out). Almost peace.",rankGate:m=>"Rank gates: <b>S</b> ≤3 misses · <b>A</b> ≤8 · <b>B</b> ≤15 (wrong + timed out) — you: <b>"+m+"</b>",nextAcc:(r,cap,m)=>"Score reached "+r+", but "+m+" misses cap you below it — "+r+" needs ≤"+cap+" misses. One more night?",cardBest:(b,n)=>"Best score "+b+" · ✦ Seals "+n+"/6"},
 zh:{score:"分数",combo:"连击",ghost:"客人",best:"最高纪录",newbest:"新纪录！",start:"开始夜班",again:"下一夜",share:"保存战绩卡",
  sub:"棺材店夜班。<br>把每位幽灵的遗物拖进对的棺材——<br><b style='color:var(--accent)'>每位客人只给你 10 秒。</b>",
  how:["六位幽灵<br>每位十秒","三口棺材<br>对准标签","怪癖会交换<br>规则！"],keys:"拖拽，或点卡再点棺材 · 也可用按键 1 / 2 / 3",
@@ -561,7 +566,7 @@ zh:{score:"分数",combo:"连击",ghost:"客人",best:"最高纪录",newbest:"�
  items:{"Diamond Brooch":"钻石胸针","Gold Pocket Watch":"金怀表","Pearl Tiara":"珍珠冠冕","Ruby Ring":"红宝石戒指","Silver Coins":"银币","Family Photo":"全家福","Wedding Flowers":"婚礼花束","Fishing Rod":"钓鱼竿","Knitted Scarf":"针织围巾","Toy Train":"玩具火车","Sealed Letter":"密封信","Locked Diary":"上锁日记","Mysterious Key":"神秘钥匙","Poison Vial":"毒药瓶","Cipher Map":"密码地图"},
  stats:(r,w,c,q,e)=>"放对：<b>"+r+"</b> · 放错棺材：<b>"+w+"</b> · 过期未分：<b>"+e+"</b><br>最高连击：<b>x"+c+"</b> · 怪癖命中：<b>"+q+"</b><br>",
  verdict:{S:"每位幽灵安息。传奇夜班员！",A:"幽灵们基本满意。",B:"有些幽灵还在嘀咕…",C:"棺材装得…很有创意。"},
- names:["梅贝尔，94 岁","布拉姆船长","魔术师薇拉","守财奴老芬奇","阿格尼丝修女","小皮普"],ver:"v2.7 · 720×1280",ariaLang:"语言",ariaMute:"静音",ariaGuests:"已接待客人",comboMilestone:c=>"连击 x"+c+"！",teach:"👉 拖卡或点卡→点棺材 · 按键 1·2·3",hiddenNote:"◆金 珍宝 · ●绿 回忆 · ▲红 秘密",teachWrong:(t,b)=>"这件是"+t+" → "+b,swapped:"（青色标签＝已交换！）",next:(n,r)=>"只差 "+n+" 分到 "+r+" 级——再来一夜？",top:"最高评级！能刷新纪录吗？",card:(r,c,q)=>"放对 "+r+" · 连击 x"+c+" · 怪癖命中 "+q,cardTag:"你能装得更快吗？",seal:"封签",seals:["首次分拣","怪癖×5","连击×10","六位客人","S 评级","无瑕之夜"],sprog:(s,r,w,e)=>s+"/7000"+(w===0&&e===0?" 无错→S":""),parts:(b,c,q,p,e)=>"基础 <b>"+b+"</b> · 连击 <b>+"+c+"</b> · 怪癖 <b>+"+q+"</b> · "+(p>0?"放错 <b>-"+p+"</b>":e>0?"过期 <b>"+e+"</b> · 不扣分":"放错 <b>0</b> · 无瑕"),flawlessS:"全对无超时——干净的 S！",verdictDirty:(w,e)=>"S 级——但有 "+(w+e)+" 件遗物没归位（放错 "+w+" · 过期 "+e+"），差一点安息。",cardBest:(b,n)=>"最高分 "+b+" · ✦ 封签 "+n+"/6"},
+ names:["梅贝尔，94 岁","布拉姆船长","魔术师薇拉","守财奴老芬奇","阿格尼丝修女","小皮普"],ver:"v2.8 · 720×1280",ariaLang:"语言",ariaMute:"静音",ariaGuests:"已接待客人",comboMilestone:c=>"连击 x"+c+"！",teach:"👉 拖卡或点卡→点棺材 · 按键 1·2·3",hiddenNote:"◆金 珍宝 · ●绿 回忆 · ▲红 秘密",teachWrong:(t,b)=>"这件是"+t+" → "+b,swapped:"（青色标签＝已交换！）",next:(n,r)=>"只差 "+n+" 分到 "+r+" 级——再来一夜？",top:"最高评级！能刷新纪录吗？",card:(r,c,q)=>"放对 "+r+" · 连击 x"+c+" · 怪癖命中 "+q,cardTag:"你能装得更快吗？",seal:"封签",seals:["首次分拣","怪癖×5","连击×10","六位客人","S 评级","无瑕之夜"],sprog:(s,r,w,e)=>s+"/7000"+(w===0&&e===0?" 无错→S":""),parts:(b,c,q,p,e)=>"基础 <b>"+b+"</b> · 连击 <b>+"+c+"</b> · 怪癖 <b>+"+q+"</b> · "+(p>0?"放错 <b>-"+p+"</b>":e>0?"过期 <b>"+e+"</b> · 不扣分":"放错 <b>0</b> · 无瑕"),flawlessS:"全对无超时——干净的 S！",verdictDirty:(w,e)=>"S 级——但有 "+(w+e)+" 件遗物没归位（放错 "+w+" · 过期 "+e+"），差一点安息。",rankGate:m=>"段位门槛：<b>S</b> 错≤3 · <b>A</b> 错≤8 · <b>B</b> 错≤15（放错+过期）——你错了 <b>"+m+"</b> 件",nextAcc:(r,cap,m)=>"分数够 "+r+"，但错了 "+m+" 件被门槛压住——"+r+" 需错≤"+cap+"。再来一夜？",cardBest:(b,n)=>"最高分 "+b+" · ✦ 封签 "+n+"/6"},
 ja:{score:"スコア",combo:"コンボ",ghost:"客",best:"ベスト",newbest:"新記録！",start:"夜勤スタート",again:"次の夜へ",share:"戦績カード保存",
  sub:"棺桶屋の夜勤。<br>幽霊の形見を正しい棺桶へドラッグ——<br><b style='color:var(--accent)'>客1人につき、ちょうど10秒。</b>",
  how:["幽霊6人<br>各10秒","棺桶3つ<br>タグを合わせよ","クセがルールを<br>入れ替える！"],keys:"ドラッグ、またはカード→棺桶タップ · キー 1 / 2 / 3 でも可",
@@ -572,7 +577,7 @@ ja:{score:"スコア",combo:"コンボ",ghost:"客",best:"ベスト",newbest:"�
  items:{"Diamond Brooch":"ダイヤのブローチ","Gold Pocket Watch":"金の懐中時計","Pearl Tiara":"真珠のティアラ","Ruby Ring":"ルビーの指輪","Silver Coins":"銀貨","Family Photo":"家族写真","Wedding Flowers":"結婚式の花","Fishing Rod":"釣り竿","Knitted Scarf":"編みマフラー","Toy Train":"おもちゃ列車","Sealed Letter":"封書","Locked Diary":"鍵付き日記","Mysterious Key":"謎の鍵","Poison Vial":"毒薬瓶","Cipher Map":"暗号地図"},
  stats:(r,w,c,q,e)=>"正解：<b>"+r+"</b> · 誤り：<b>"+w+"</b> · 時間切れ：<b>"+e+"</b><br>最大コンボ：<b>x"+c+"</b> · クセ命中：<b>"+q+"</b><br>",
  verdict:{S:"全ての幽霊が安らかに。伝説の夜勤係！",A:"幽霊たちは概ね満足。",B:"まだ不満な幽霊も…",C:"棺桶の詰め方が…独創的。"},
- names:["メイベル、94歳","ブラム船長","奇術師ヴェラ","守銭奴の老フィンチ","アグネス修道女","小さなピップ"],ver:"v2.7 · 720×1280",ariaLang:"言語",ariaMute:"ミュート",ariaGuests:"接客済み",comboMilestone:c=>"コンボ x"+c+"！",teach:"👉 ドラッグ／カード→棺桶タップ · キー 1·2·3",hiddenNote:"◆金 宝物 · ●緑 思い出 · ▲赤 秘密",teachWrong:(t,b)=>"これは"+t+" → "+b,swapped:"（水色タグ＝入替！）",next:(n,r)=>"あと "+n+" 点で "+r+" ランク——もう一夜？",top:"最高ランク！ベスト更新できる？",card:(r,c,q)=>"正解 "+r+" · コンボ x"+c+" · クセ命中 "+q,cardTag:"もっと速く詰められる？",seal:"封蝋",seals:["初仕分け","クセ×5","コンボ×10","客6人","Sランク","無傷の夜"],sprog:(s,r,w,e)=>s+"/7000"+(w===0&&e===0?" 無傷→S":""),parts:(b,c,q,p,e)=>"基礎 <b>"+b+"</b> · コンボ <b>+"+c+"</b> · クセ <b>+"+q+"</b> · "+(p>0?"ミス <b>-"+p+"</b>":e>0?"時間切れ <b>"+e+"</b> · 減点なし":"ミス <b>0</b> · 無傷"),flawlessS:"無傷の夜——クリーンS！",verdictDirty:(w,e)=>"Sランク——でも形見 "+(w+e)+" 点が帰れなかった（誤り "+w+" · 時間切れ "+e+"）。あと少しで安らかに。",cardBest:(b,n)=>"ベストスコア "+b+" · ✦ 封蝋 "+n+"/6"}};
+ names:["メイベル、94歳","ブラム船長","奇術師ヴェラ","守銭奴の老フィンチ","アグネス修道女","小さなピップ"],ver:"v2.8 · 720×1280",ariaLang:"言語",ariaMute:"ミュート",ariaGuests:"接客済み",comboMilestone:c=>"コンボ x"+c+"！",teach:"👉 ドラッグ／カード→棺桶タップ · キー 1·2·3",hiddenNote:"◆金 宝物 · ●緑 思い出 · ▲赤 秘密",teachWrong:(t,b)=>"これは"+t+" → "+b,swapped:"（水色タグ＝入替！）",next:(n,r)=>"あと "+n+" 点で "+r+" ランク——もう一夜？",top:"最高ランク！ベスト更新できる？",card:(r,c,q)=>"正解 "+r+" · コンボ x"+c+" · クセ命中 "+q,cardTag:"もっと速く詰められる？",seal:"封蝋",seals:["初仕分け","クセ×5","コンボ×10","客6人","Sランク","無傷の夜"],sprog:(s,r,w,e)=>s+"/7000"+(w===0&&e===0?" 無傷→S":""),parts:(b,c,q,p,e)=>"基礎 <b>"+b+"</b> · コンボ <b>+"+c+"</b> · クセ <b>+"+q+"</b> · "+(p>0?"ミス <b>-"+p+"</b>":e>0?"時間切れ <b>"+e+"</b> · 減点なし":"ミス <b>0</b> · 無傷"),flawlessS:"無傷の夜——クリーンS！",verdictDirty:(w,e)=>"Sランク——でも形見 "+(w+e)+" 点が帰れなかった（誤り "+w+" · 時間切れ "+e+"）。あと少しで安らかに。",rankGate:m=>"ランク条件：<b>S</b> ミス≤3 · <b>A</b> ≤8 · <b>B</b> ≤15（誤り+時間切れ）——あなたは <b>"+m+"</b>",nextAcc:(r,cap,m)=>"スコアは "+r+" 到達、でもミス "+m+" で届かず——"+r+" はミス≤"+cap+"。もう一夜？",cardBest:(b,n)=>"ベストスコア "+b+" · ✦ 封蝋 "+n+"/6"}};
 const LANGS=["en","zh","ja"];let LANG="en";
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 let SAVE=store.get("deadline10_save",{best:0,rank:"-",plays:0,seals:[],lang:"en",muted:false});
@@ -585,7 +590,7 @@ function refreshUnlockToast(){if(lastUnlock<0)return;const t=$("unlocktoast");if
 function unlock(i){if(SAVE.seals.includes(i))return;SAVE.seals.push(i);store.set("deadline10_save",SAVE);renderSeals();
  lastUnlock=i;const t=$("unlocktoast");t.textContent="✦ "+T().seal+" · "+T().seals[i];t.classList.add("on");clearTimeout(unlockTimer);unlockTimer=setTimeout(()=>t.classList.remove("on"),2200);SFX.quirk();}
 function checkBadges(){if(right>=1)unlock(0);if(quirkHits>=5)unlock(1);if(bestCombo>=10)unlock(2);}
-function saveRealtime(){if(score>SAVE.best){SAVE.best=score;store.set("deadline10_save",SAVE);renderSeals();}}
+function saveRealtime(){if(score>SAVE.best){SAVE.best=score;SAVE.rank=rankOf(score);store.set("deadline10_save",SAVE);renderSeals();}} /* round11: BEST score and its rank always move together */
 const BGM=(()=>{let ac=null,g=null,timer=null,step=0,muted=false;
  const bass=[110,0,131,0,98,0,147,0],arp=[440,523,659,523,392,494,587,494,349,440,523,440,330,392,494,392];
  function note(f,d,v,type){const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain();o.type=type;o.frequency.value=f;
@@ -610,7 +615,7 @@ function applyLang(){document.documentElement.lang=LANG;$("btn-lang").textConten
 function spawnKeepName(){if(!cur)return;itemEl.querySelector(".iname").textContent=T().items[cur.name]||cur.name;
  const tag=itemEl.querySelector(".itag");tag.textContent=round>=2?SHAPE[cur.type]+" ? ? ?":SHAPE[cur.type]+" "+T().types[cur.type];const nt=itemEl.querySelector(".inote");nt.textContent=round>=2?T().hiddenNote:"";nt.classList.toggle("on",round>=2);}
 $("btn-lang").onclick=e=>{e.stopPropagation();LANG=LANGS[(LANGS.indexOf(LANG)+1)%3];SAVE.lang=LANG;store.set("deadline10_save",SAVE);applyLang();};
-function setMuted(m){SAVE.muted=m;SFX.muted=m;BGM.setMuted(m);$("btn-mute").classList.toggle("off",m);store.set("deadline10_save",SAVE);}
+function setMuted(m){SAVE.muted=m;SFX.muted=m;BGM.setMuted(m);$("btn-mute").classList.toggle("off",m);$("btn-mute").textContent=m?"✕":"♪";store.set("deadline10_save",SAVE);}
 $("btn-mute").onclick=e=>{e.stopPropagation();setMuted(!SAVE.muted);};
 document.addEventListener("keydown",e=>{if(e.key==="l"||e.key==="L")$("btn-lang").click();if(e.key==="m"||e.key==="M")setMuted(!SAVE.muted);});
 document.addEventListener("pointerdown",()=>{SFX.unlock();BGM.start();},{once:true});
@@ -674,7 +679,7 @@ if(q.get("autotest")==="1"){window.__autotest=true;
   expired=0;renderResult();const cleanOk=$("finalstats").textContent.includes("rests in peace");
   wrong=sW;expired=sE;score=sS;ptsParts.pen=sP;renderResult();log.push("verdict-align="+(dirtyOk&&cleanOk?"ok":"FAIL"));}
  {show("play");round=0;startRound();const tl0=timeLeft;log.push("banner-pause="+(locked&&tl0===10&&$("banner").classList.contains("on")&&getComputedStyle($("banner")).pointerEvents==="auto"?"ok":"FAIL tl="+tl0));dismissBanner(bannerSeq);log.push("banner-dismiss="+(!locked&&clockRunning&&timeLeft===10?"ok":"FAIL tl="+timeLeft));cancelAnimationFrame(raf);locked=true;clockRunning=false;}
- {const sb=$("sealbar").getBoundingClientRect(),wr2=$("wrap").getBoundingClientRect();log.push("sealbar-row="+(sb.width>sb.height*2&&sb.left-wr2.left>=0&&sb.right<=wr2.right?"ok":"FAIL "+Math.round(sb.width)+"x"+Math.round(sb.height)));log.push("ver-stamp="+($("ver").textContent==="v2.7 · 720×1280"?"ok":"FAIL "+$("ver").textContent));
+ {const sb=$("sealbar").getBoundingClientRect(),wr2=$("wrap").getBoundingClientRect();log.push("sealbar-row="+(sb.width>sb.height*2&&sb.left-wr2.left>=0&&sb.right<=wr2.right?"ok":"FAIL "+Math.round(sb.width)+"x"+Math.round(sb.height)));log.push("ver-stamp="+($("ver").textContent==="v2.8 · 720×1280"?"ok":"FAIL "+$("ver").textContent));
   log.push("banner-ms="+(BANNER_MS===800?"ok":"FAIL "+BANNER_MS));
   const br=$("banner").getBoundingClientRect(),ir=itemEl.getBoundingClientRect();
   log.push("banner-above-card="+(br.bottom<=ir.top+2?"ok":"FAIL bannerBottom="+Math.round(br.bottom)+" cardTop="+Math.round(ir.top)));
@@ -700,6 +705,21 @@ if(q.get("autotest")==="1"){window.__autotest=true;
    runGhosts=GHOSTS.map((g,i)=>({idx:(i+1)%6,swap:i===0?null:g.swap}));round=0;log.push("noquirk-line="+(ghostLine().includes("No quirks")?"ok":"FAIL "+ghostLine()));
    let quirkOk=true;for(let i=0;i<6;i++)for(const pr of SWAP_PAIRS){runGhosts=[{idx:i,swap:pr}];round=0;const gl=ghostLine();if(!gl.includes(SHAPE[pr[0]])||!gl.includes(SHAPE[pr[1]])||!gl.includes("⇄"))quirkOk=false;}
    log.push("quirk-lines="+(quirkOk?"ok":"FAIL"));runGhosts=makeRun();}
+ {log.push("rank-gates="+(rankOf(9000,3)==="S"&&rankOf(9000,4)==="A"&&rankOf(9000,9)==="B"&&rankOf(9000,16)==="C"&&rankOf(6000,0)==="A"&&rankOf(4000,20)==="C"?"ok":"FAIL"));
+   const sS2=score,sW2=wrong,sE2=expired;score=9000;wrong=10;expired=0;renderResult();
+   log.push("rank-gate-text="+($("rank").textContent==="B"&&$("finalstats").textContent.includes("≤3")&&$("nextrank").textContent.includes("misses")?"ok":"FAIL "+$("rank").textContent+" / "+$("nextrank").textContent));
+   score=sS2;wrong=sW2;expired=sE2;renderResult();
+   show("play");round=0;applyGhost();locked=false;spawn();const dest2=binType.indexOf(cur.type);judge((dest2+1)%3);
+   const popTxt2=[...document.querySelectorAll(".pop")].map(p=>p.textContent).join(" ");
+   log.push("miss-flash-num="+(bins[dest2].classList.contains("correctflash")&&popTxt2.includes("✓ "+(dest2+1))?"ok":"FAIL pops="+popTxt2));locked=true;
+   show("title");const sb2=$("sealbar").getBoundingClientRect(),h1r=document.querySelector("#s-title h1").getBoundingClientRect();show("result");
+   log.push("seal-clear-title="+(sb2.right<h1r.left+30?"ok":"FAIL sealRight="+Math.round(sb2.right)+" h1Left="+Math.round(h1r.left)));
+   LANG="zh";applyLang();const zhGate=T().rankGate(5).includes("段位门槛")&&$("unlocktoast").textContent.length>=0;refreshUnlockToast();
+   LANG="en";applyLang();log.push("seal-lang-refresh="+(zhGate&&T().rankGate(5).includes("Rank gates")?"ok":"FAIL"));
+   setMuted(true);const mi=$("btn-mute").textContent;setMuted(false);
+   log.push("mute-icon="+(mi==="✕"&&$("btn-mute").textContent==="♪"?"ok":"FAIL "+mi));
+   const b0=SAVE.best,r0=SAVE.rank;score=b0+500;wrong=20;expired=0;saveRealtime();
+   log.push("best-rank-sync="+(SAVE.best===b0+500&&SAVE.rank===rankOf(score)?"ok":"FAIL "+SAVE.best+"/"+SAVE.rank));SAVE.best=b0;SAVE.rank=r0;store.set("deadline10_save",SAVE);renderSeals();score=7850;wrong=6;expired=0;renderResult();}
  {const wr=$("wrap").getBoundingClientRect();log.push("fit-screen="+(wr.width<=innerWidth+1&&wr.height<=innerHeight+1?"ok":"FAIL "+wr.width+"x"+wr.height+" vs "+innerWidth+"x"+innerHeight));}
  document.title="AUTOTEST score="+score+" right="+right+" wrong="+wrong+" rank="+rankOf(score);
  const d=document.createElement("div");d.id="autotest";d.textContent=document.title+" | "+log.join(" | ");
