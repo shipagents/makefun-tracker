@@ -49,13 +49,17 @@ button:active{transform:translateY(3px);box-shadow:0 3px 0 #9a6d1c}
 .bin .bicon{position:relative;font-size:clamp(24px,8vw,44px);font-size:clamp(24px,8cqw,44px);line-height:1;z-index:1}
 .bin .blabel{position:relative;z-index:1;font-weight:900;font-size:clamp(11px,3.6vw,17px);font-size:clamp(11px,3.6cqw,17px);letter-spacing:.02em;margin-top:4px;padding:0 4px}
 .bin .chip{position:relative;z-index:1;margin-top:5px;font-weight:900;font-size:clamp(10px,3.2vw,15px);font-size:clamp(10px,3.2cqw,15px);padding:3px 10px;border-radius:999px;background:#000a;color:var(--accent);border:1.5px solid var(--accent)}
-.bin .chip.quirk{color:#0d2b26;background:#4fe3c1;border-color:#fff;animation:pulse .45s infinite alternate}
+.bin .chip.quirk{animation:pulse .45s infinite alternate}
 #item{position:absolute;width:38%;aspect-ratio:.92;border-radius:20px;background:linear-gradient(180deg,#fff8e6,#f0dfba);color:#2a2013;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:grab;user-select:none;touch-action:none;box-shadow:0 16px 34px #000c,0 0 0 3px #f2b544,0 0 30px #f2b54455;z-index:5;padding:6px}
 #item:active{cursor:grabbing}
 #item .iemoji{font-size:clamp(44px,15vw,84px);font-size:clamp(44px,15cqw,84px);line-height:1.05;pointer-events:none}
 #item .iname{font-weight:900;font-size:clamp(13px,4.4vw,21px);font-size:clamp(13px,4.4cqw,21px);text-align:center;line-height:1.15;pointer-events:none}
 #item .itag{font-weight:900;font-size:clamp(10px,3.2vw,14px);font-size:clamp(10px,3.2cqw,14px);letter-spacing:.12em;padding:2px 10px;border-radius:999px;color:#fff;pointer-events:none}
 .tag-treasure{background:#b8860b}.tag-memory{background:#4d7c4f}.tag-secret{background:#e4572e}
+/* round16: tag colour = TARGET coffin colour (bin0 teal-green coffin / bin1 gold coffin / bin2 red coffin); quirk re-colours the tag to its new destination */
+.tag-dest0{background:#2e7d6b}.tag-dest1{background:#b8860b}.tag-dest2{background:#c0392b}
+.bin .chip{color:#fff!important;border-color:#fff!important;text-shadow:0 1px 2px #0009}
+.bin .chip.quirk{box-shadow:0 0 0 3px #4fe3c1,0 0 16px #4fe3c1cc}
 #item.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-9px) rotate(-2deg)}75%{transform:translateX(9px) rotate(2deg)}}
 .pop{position:absolute;z-index:9;font-weight:900;font-size:clamp(20px,6.5vw,34px);font-size:clamp(20px,6.5cqw,34px);pointer-events:none;text-shadow:0 3px 0 #000a;animation:rise .85s ease-out forwards;transform:translate(-50%,0)}
@@ -320,7 +324,9 @@ const TYPES=["treasure","memory","secret"];
 const TYPE_LABEL={treasure:"TREASURE",memory:"MEMORY",secret:"SECRET"};
 /* bin index -> type it accepts by default */
 const BASE_BIN_TYPE=["treasure","memory","secret"];
-const SHAPE={treasure:"◆",memory:"●",secret:"▲"}; /* round7: shape+color dual encoding, colorblind-safe */
+const SHAPE={treasure:"◆",memory:"●",secret:"▲"};
+const BIN_COLORS=["#2e7d6b","#b8860b","#c0392b"],BIN_GLOW=["#4fe3c1","#f2b544","#ff8a5c"]; /* round16: coffin colours by bin index */
+function destBin(type){return binType.indexOf(type);} /* round7: shape+color dual encoding, colorblind-safe */
 const ITEMS=[
  {name:"Diamond Brooch",emoji:"💎",type:"treasure"},{name:"Gold Pocket Watch",emoji:"🕰️",type:"treasure"},
  {name:"Pearl Tiara",emoji:"👑",type:"treasure"},{name:"Ruby Ring",emoji:"💍",type:"treasure"},
@@ -330,7 +336,17 @@ const ITEMS=[
  {name:"Toy Train",emoji:"🚂",type:"memory"},
  {name:"Sealed Letter",emoji:"✉️",type:"secret"},{name:"Locked Diary",emoji:"📓",type:"secret"},
  {name:"Mysterious Key",emoji:"🗝️",type:"secret"},{name:"Poison Vial",emoji:"🧪",type:"secret"},
- {name:"Cipher Map",emoji:"🗺️",type:"secret"}
+ {name:"Cipher Map",emoji:"🗺️",type:"secret"},
+ /* round16: pool 15 -> 30 (10 per type) so a 60s night rarely repeats */
+ {name:"Jade Bracelet",emoji:"📿",type:"treasure"},{name:"Antique Vase",emoji:"🏺",type:"treasure"},
+ {name:"Crystal Ball",emoji:"🔮",type:"treasure"},{name:"Ivory Chess King",emoji:"♟️",type:"treasure"},
+ {name:"Opal Earrings",emoji:"✨",type:"treasure"},
+ {name:"Recipe Book",emoji:"📖",type:"memory"},{name:"Seashell Tin",emoji:"🐚",type:"memory"},
+ {name:"Wool Mittens",emoji:"🧤",type:"memory"},{name:"Paper Kite",emoji:"🪁",type:"memory"},
+ {name:"Music Box",emoji:"🎵",type:"memory"},
+ {name:"Coded Telegram",emoji:"📩",type:"secret"},{name:"False Passport",emoji:"🛂",type:"secret"},
+ {name:"Smuggler Compass",emoji:"🧭",type:"secret"},{name:"Burned Will",emoji:"📜",type:"secret"},
+ {name:"Second Phone",emoji:"📱",type:"secret"}
 ];
 /* quirk: swap destinations of two types. null = teaching round. */
 const GHOSTS=[
@@ -370,7 +386,7 @@ function curGhost(){return GHOSTS[curRun().idx];}
 function chainText(n,p){return LANG==="zh"?("同类连锁 x"+n+" +"+p):LANG==="ja"?("同種チェーン x"+n+" +"+p):("CHAIN x"+n+" +"+p);}
 function ghostLine(){const r=curRun();if(!r.swap)return T().noQuirk;
  const a=SHAPE[r.swap[0]]+" "+T().types[r.swap[0]],b=SHAPE[r.swap[1]]+" "+T().types[r.swap[1]];
- return LANG==="zh"?("<b>怪癖：</b>"+a+" ⇄ "+b+" 交换棺材！看青色标签。"):LANG==="ja"?("<b>クセ：</b>"+a+" ⇄ "+b+" 入替！水色タグを見て。"):("<b>Quirk:</b> "+a+" ⇄ "+b+" swap coffins! Follow the cyan chips.");}
+ return LANG==="zh"?("<b>怪癖：</b>"+a+" ⇄ "+b+" 交换棺材！标签颜色跟着目标棺走！"):LANG==="ja"?("<b>クセ：</b>"+a+" ⇄ "+b+" 入替！タグの色は行き先の棺桶色！"):("<b>Quirk:</b> "+a+" ⇄ "+b+" swap coffins! The tag colour follows its coffin!");}
 /* Hark retest fix: shuffle-bag deck — every item appears once before any repeat
    (pool repeated fast under pure random), reshuffle avoids back-to-back same. */
 let deck=[],lastItemName=null;
@@ -398,6 +414,7 @@ function applyGhost(){
  bins.forEach((bin,i)=>{
    const chip=bin.querySelector(".chip");
    chip.textContent="→ "+SHAPE[binType[i]]+" "+T().types[binType[i]];
+   chip.style.background=BIN_COLORS[i];chip.dataset.bin=i; /* round16: chip wears its coffin colour */
    chip.classList.toggle("quirk",!!run.swap&&run.swap.includes(binType[i]));
  });
  $("ghostname").textContent=g.name;
@@ -408,13 +425,18 @@ function applyGhost(){
  teachDefault();
 }
 function setSelected(v){selected=v;itemEl.classList.toggle("selected",v);bins.forEach(b=>b.classList.toggle("armed",v));}
+function paintTag(){ /* round16: tag + card rim take the TARGET coffin colour; quirk swaps re-colour automatically */
+ if(!cur)return;const dest=destBin(cur.type),tag=itemEl.querySelector(".itag");
+ tag.textContent=round>=2?SHAPE[cur.type]+" ? ? ?":SHAPE[cur.type]+" "+T().types[cur.type];
+ tag.className="itag tag-dest"+dest+(round>=2?" hidden-tag":"");tag.dataset.dest=dest;tag.dataset.type=cur.type;
+ const nt=itemEl.querySelector(".inote");nt.innerHTML=round>=2?T().hiddenNote.replace(/[◆●▲]/g,m=>'<span class="hsym">'+m+"</span>"):"";nt.classList.toggle("on",round>=2);
+ itemEl.style.borderTopColor=BIN_GLOW[dest];itemEl.style.boxShadow="0 16px 34px #000c,0 0 0 3px "+BIN_GLOW[dest]+",0 0 30px "+BIN_GLOW[dest]+"55";}
 function spawn(){
  setSelected(false);cardSpawnedAt=performance.now();
  cur=drawItem();
  itemEl.querySelector(".iemoji").textContent=cur.emoji;
  itemEl.querySelector(".iname").textContent=T().items[cur.name]||cur.name;
- const tag=itemEl.querySelector(".itag");
- tag.textContent=round>=2?SHAPE[cur.type]+" ? ? ?":SHAPE[cur.type]+" "+T().types[cur.type];tag.className="itag tag-"+cur.type+(round>=2?" hidden-tag":"");{const nt=itemEl.querySelector(".inote");nt.innerHTML=round>=2?T().hiddenNote.replace(/[◆●▲]/g,m=>'<span class="hsym">'+m+"</span>"):"";nt.classList.toggle("on",round>=2);}itemEl.style.borderTopColor={treasure:"#f2b544",memory:"#7fb069",secret:"#e4572e"}[cur.type];
+ paintTag();
  const r=stage.getBoundingClientRect();
  itemEl.style.left=(r.width*.33)+"px";itemEl.style.top=(r.height*.10)+"px";
  itemEl.style.transform="rotate("+((Math.random()*6-3).toFixed(1))+"deg)";
@@ -622,10 +644,10 @@ en:{score:"Score",combo:"COMBO",ghost:"Ghost",best:"BEST",newbest:"NEW BEST!",st
  bins:["TAKE<br>WITH ME","LEAVE FOR<br>FAMILY","BURN BEFORE<br>DAWN"],types:{treasure:"TREASURE",memory:"MEMORY",secret:"SECRET"},
  stamps:["TAKEN!","KEPT!","BURNED!"],quirk:"QUIRK!",miss:"MISS -50",missPts:d=>"MISS -"+d,dawn:"DAWN BREAKS",sec:"10 seconds!",
  noQuirk:"No quirks from me — <b>match the tags!</b>",lines:["Everything in its place, dear. <b>Match the tags!</b>","<b>Burn my memories!</b> My secrets go to my family.","A magician's <b>secrets are buried with her</b>. Burn the gold — it's cursed!","<b>Photos in the coffin, gold to my kids.</b> I earned it!","<b>Burn the memories</b>, child. Let my secrets comfort the family.","<b>Toys come with me!</b> The shiny stuff is for Mum."],
- items:{"Diamond Brooch":"Diamond Brooch","Gold Pocket Watch":"Gold Pocket Watch","Pearl Tiara":"Pearl Tiara","Ruby Ring":"Ruby Ring","Silver Coins":"Silver Coins","Family Photo":"Family Photo","Wedding Flowers":"Wedding Flowers","Fishing Rod":"Fishing Rod","Knitted Scarf":"Knitted Scarf","Toy Train":"Toy Train","Sealed Letter":"Sealed Letter","Locked Diary":"Locked Diary","Mysterious Key":"Mysterious Key","Poison Vial":"Poison Vial","Cipher Map":"Cipher Map"},
+ items:{"Diamond Brooch":"Diamond Brooch","Gold Pocket Watch":"Gold Pocket Watch","Pearl Tiara":"Pearl Tiara","Ruby Ring":"Ruby Ring","Silver Coins":"Silver Coins","Family Photo":"Family Photo","Wedding Flowers":"Wedding Flowers","Fishing Rod":"Fishing Rod","Knitted Scarf":"Knitted Scarf","Toy Train":"Toy Train","Sealed Letter":"Sealed Letter","Locked Diary":"Locked Diary","Mysterious Key":"Mysterious Key","Poison Vial":"Poison Vial","Cipher Map":"Cipher Map","Jade Bracelet":"Jade Bracelet","Antique Vase":"Antique Vase","Crystal Ball":"Crystal Ball","Ivory Chess King":"Ivory Chess King","Opal Earrings":"Opal Earrings","Recipe Book":"Recipe Book","Seashell Tin":"Seashell Tin","Wool Mittens":"Wool Mittens","Paper Kite":"Paper Kite","Music Box":"Music Box","Coded Telegram":"Coded Telegram","False Passport":"False Passport","Smuggler Compass":"Smuggler Compass","Burned Will":"Burned Will","Second Phone":"Second Phone"},
  stats:(r,w,c,q,e,g)=>"Packed right: <b>"+r+"</b> · Wrong coffin: <b>"+w+"</b> · Timed out: <b>"+e+"</b><br>Best combo: <b>x"+c+"</b> · Quirk hits: <b>"+q+"</b> · Guests served: <b>"+g+"/6</b><br>",
  verdict:{S:"Every ghost rests in peace. Legendary night clerk!",A:"The ghosts approve. Mostly.",B:"Some ghosts are still grumbling…",C:"A rough night — the ghosts will wait for a rematch."},
- names:["Mabel, 94","Captain Bram","Vera the Magician","Old Finch, miser","Sister Agnes","Little Pip"],ver:"v3.2 · 720×1280",ariaLang:"Language",ariaMute:"Mute",ariaGuests:"Guests served",comboMilestone:c=>"COMBO x"+c+"!",teach:"👉 Drag / tap card→coffin · keys 1·2·3",hiddenNote:"◆Treasure ●Memory ▲Secret",teachWrong:(t,b)=>"That one is "+t+" → "+b,swapped:" (cyan chip = swapped!)",next:(n,r)=>"Just "+n+" pts to rank "+r+" — one more night?",top:"Top rank! Can you beat your best?",card:(r,c,q)=>r+" packed · x"+c+" combo · "+q+" quirk hits",cardTag:"Can you pack faster?",seal:"Seal",seals:["First Pack","Quirk ×5","Combo ×10","Six Guests","S Rank","Flawless Night"],prog:p=>p.state==="top"?("S · "+p.score+"/7000 · miss "+p.miss+"/3"):p.state==="acc"?(p.rank+" · score OK for "+p.next+" · miss "+p.miss+">"+p.cap):(p.rank+"→"+p.next+" "+p.score+"/"+p.target+" · miss "+p.miss+(p.state==="both"?">":"/")+p.cap),parts:(b,c,q,p,e,w)=>"Base <b>"+b+"</b> · Combo <b>+"+c+"</b> · Quirk <b>+"+q+"</b> · "+(w>0?"Miss <b>-"+p+"</b> ("+w+" wrong)":e>0?"Timed out <b>"+e+"</b> · no points lost":"Miss <b>0</b> · flawless"),flawlessS:"Flawless night — clean S, no wrong, no timeouts!",verdictDirty:(w,e)=>"S rank — but "+(w+e)+" keepsake(s) didn't make it home ("+w+" wrong · "+e+" timed out). Almost peace.",rankGate:(m,sc)=>"Rank gates = score + misses: <b>S</b> 7000+ & miss≤3 · <b>A</b> 5000+ & ≤8 · <b>B</b> 3200+ & ≤15 — you: <b>"+sc+"</b> pts · <b>"+m+"</b> miss",nextAcc:(r,cap,m)=>"Score reached "+r+", but "+m+" misses cap you below it — "+r+" needs ≤"+cap+" misses. One more night?",nextBoth:(n,r,cap,m)=>"Just "+n+" pts AND misses ≤"+cap+" (you: "+m+") to rank "+r+" — one more night?",cardBest:(b,n)=>"Best score "+b+" · ✦ Seals "+n+"/6"},
+ names:["Mabel, 94","Captain Bram","Vera the Magician","Old Finch, miser","Sister Agnes","Little Pip"],ver:"v3.3 · 720×1280",ariaLang:"Language",ariaMute:"Mute",ariaGuests:"Guests served",comboMilestone:c=>"COMBO x"+c+"!",teach:"👉 Drag / tap card→coffin · keys 1·2·3",hiddenNote:"◆Treasure ●Memory ▲Secret · tag = coffin colour",teachWrong:(t,b)=>"That one is "+t+" → "+b,swapped:" (tag colour = its coffin!)",next:(n,r)=>"Just "+n+" pts to rank "+r+" — one more night?",top:"Top rank! Can you beat your best?",card:(r,c,q)=>r+" packed · x"+c+" combo · "+q+" quirk hits",cardTag:"Can you pack faster?",seal:"Seal",seals:["First Pack","Quirk ×5","Combo ×10","Six Guests","S Rank","Flawless Night"],prog:p=>p.state==="top"?("S · "+p.score+"/7000 · miss "+p.miss+"/3"):p.state==="acc"?(p.rank+" · score OK for "+p.next+" · miss "+p.miss+">"+p.cap):(p.rank+"→"+p.next+" "+p.score+"/"+p.target+" · miss "+p.miss+(p.state==="both"?">":"/")+p.cap),parts:(b,c,q,p,e,w)=>"Base <b>"+b+"</b> · Combo <b>+"+c+"</b> · Quirk <b>+"+q+"</b> · "+(w>0?"Miss <b>-"+p+"</b> ("+w+" wrong)":e>0?"Timed out <b>"+e+"</b> · no points lost":"Miss <b>0</b> · flawless"),flawlessS:"Flawless night — clean S, no wrong, no timeouts!",verdictDirty:(w,e)=>"S rank — but "+(w+e)+" keepsake(s) didn't make it home ("+w+" wrong · "+e+" timed out). Almost peace.",rankGate:(m,sc)=>"Rank gates = score + misses: <b>S</b> 7000+ & miss≤3 · <b>A</b> 5000+ & ≤8 · <b>B</b> 3200+ & ≤15 — you: <b>"+sc+"</b> pts · <b>"+m+"</b> miss",nextAcc:(r,cap,m)=>"Score reached "+r+", but "+m+" misses cap you below it — "+r+" needs ≤"+cap+" misses. One more night?",nextBoth:(n,r,cap,m)=>"Just "+n+" pts AND misses ≤"+cap+" (you: "+m+") to rank "+r+" — one more night?",cardBest:(b,n)=>"Best score "+b+" · ✦ Seals "+n+"/6"},
 zh:{score:"分数",combo:"连击",ghost:"客人",best:"最高纪录",newbest:"新纪录！",start:"开始夜班",again:"下一夜",share:"保存战绩卡",
  sub:"棺材店夜班。<br>把每位幽灵的遗物拖进对的棺材——<br><b style='color:var(--accent)'>每位客人只给你 10 秒。</b>",
  how:["六位幽灵<br>每位十秒","三口棺材<br>对准标签","怪癖会交换<br>规则！"],keys:"拖拽，或点卡再点棺材 · 也可用按键 1 / 2 / 3",
@@ -633,10 +655,10 @@ zh:{score:"分数",combo:"连击",ghost:"客人",best:"最高纪录",newbest:"�
  bins:["随我<br>带走","留给<br>家人","黎明前<br>烧掉"],types:{treasure:"珍宝",memory:"回忆",secret:"秘密"},
  stamps:["带走！","留下了！","烧了！"],quirk:"怪癖！",miss:"放错 -50",missPts:d=>"放错 -"+d,dawn:"黎明破晓",sec:"只有 10 秒！",
  noQuirk:"我没怪癖——<b>对准标签！</b>",lines:["各归其位，亲爱的。<b>对准标签！</b>","<b>烧掉我的回忆！</b>秘密留给家人。","魔术师的<b>秘密随她入葬</b>。金子烧掉——被诅咒了！","<b>照片进棺材，金子给孩子。</b>那是我挣的！","<b>烧掉回忆</b>，孩子。让秘密安慰家人。","<b>玩具跟我走！</b>闪亮的东西给妈妈。"],
- items:{"Diamond Brooch":"钻石胸针","Gold Pocket Watch":"金怀表","Pearl Tiara":"珍珠冠冕","Ruby Ring":"红宝石戒指","Silver Coins":"银币","Family Photo":"全家福","Wedding Flowers":"婚礼花束","Fishing Rod":"钓鱼竿","Knitted Scarf":"针织围巾","Toy Train":"玩具火车","Sealed Letter":"密封信","Locked Diary":"上锁日记","Mysterious Key":"神秘钥匙","Poison Vial":"毒药瓶","Cipher Map":"密码地图"},
+ items:{"Diamond Brooch":"钻石胸针","Gold Pocket Watch":"金怀表","Pearl Tiara":"珍珠冠冕","Ruby Ring":"红宝石戒指","Silver Coins":"银币","Family Photo":"全家福","Wedding Flowers":"婚礼花束","Fishing Rod":"钓鱼竿","Knitted Scarf":"针织围巾","Toy Train":"玩具火车","Sealed Letter":"密封信","Locked Diary":"上锁日记","Mysterious Key":"神秘钥匙","Poison Vial":"毒药瓶","Cipher Map":"密码地图","Jade Bracelet":"翡翠手镯","Antique Vase":"古董花瓶","Crystal Ball":"水晶球","Ivory Chess King":"象牙棋王","Opal Earrings":"蛋白石耳环","Recipe Book":"食谱本","Seashell Tin":"贝壳铁盒","Wool Mittens":"羊毛手套","Paper Kite":"纸风筝","Music Box":"音乐盒","Coded Telegram":"密码电报","False Passport":"假护照","Smuggler Compass":"走私者罗盘","Burned Will":"烧焦遗嘱","Second Phone":"第二部手机"},
  stats:(r,w,c,q,e,g)=>"放对：<b>"+r+"</b> · 放错棺材：<b>"+w+"</b> · 过期未分：<b>"+e+"</b><br>最高连击：<b>x"+c+"</b> · 怪癖命中：<b>"+q+"</b> · 已接待客人：<b>"+g+"/6</b><br>",
  verdict:{S:"每位幽灵安息。传奇夜班员！",A:"幽灵们基本满意。",B:"有些幽灵还在嘀咕…",C:"今晚有点乱——幽灵们等你再来一夜。"},
- names:["梅贝尔，94 岁","布拉姆船长","魔术师薇拉","守财奴老芬奇","阿格尼丝修女","小皮普"],ver:"v3.2 · 720×1280",ariaLang:"语言",ariaMute:"静音",ariaGuests:"已接待客人",comboMilestone:c=>"连击 x"+c+"！",teach:"👉 拖卡或点卡→点棺材 · 按键 1·2·3",hiddenNote:"◆金 珍宝 · ●绿 回忆 · ▲红 秘密",teachWrong:(t,b)=>"这件是"+t+" → "+b,swapped:"（青色标签＝已交换！）",next:(n,r)=>"只差 "+n+" 分到 "+r+" 级——再来一夜？",top:"最高评级！能刷新纪录吗？",card:(r,c,q)=>"放对 "+r+" · 连击 x"+c+" · 怪癖命中 "+q,cardTag:"你能装得更快吗？",seal:"封签",seals:["首次分拣","怪癖×5","连击×10","六位客人","S 评级","无瑕之夜"],prog:p=>p.state==="top"?("S · "+p.score+"/7000 · 错 "+p.miss+"/3"):p.state==="acc"?(p.rank+" · 分数够 "+p.next+" · 错 "+p.miss+">"+p.cap):(p.rank+"→"+p.next+" "+p.score+"/"+p.target+" · 错 "+p.miss+(p.state==="both"?">":"/")+p.cap),parts:(b,c,q,p,e,w)=>"基础 <b>"+b+"</b> · 连击 <b>+"+c+"</b> · 怪癖 <b>+"+q+"</b> · "+(w>0?"放错 <b>-"+p+"</b>（错 "+w+" 件）":e>0?"过期 <b>"+e+"</b> · 不扣分":"放错 <b>0</b> · 无瑕"),flawlessS:"全对无超时——干净的 S！",verdictDirty:(w,e)=>"S 级——但有 "+(w+e)+" 件遗物没归位（放错 "+w+" · 过期 "+e+"），差一点安息。",rankGate:(m,sc)=>"段位门槛＝分数＋失误：<b>S</b> 7000+ 且错≤3 · <b>A</b> 5000+ 且≤8 · <b>B</b> 3200+ 且≤15——你 <b>"+sc+"</b> 分 · 错 <b>"+m+"</b> 件",nextAcc:(r,cap,m)=>"分数够 "+r+"，但错了 "+m+" 件被门槛压住——"+r+" 需错≤"+cap+"。再来一夜？",nextBoth:(n,r,cap,m)=>"只差 "+n+" 分且错≤"+cap+"（你错 "+m+"）到 "+r+" 级——再来一夜？",cardBest:(b,n)=>"最高分 "+b+" · ✦ 封签 "+n+"/6"},
+ names:["梅贝尔，94 岁","布拉姆船长","魔术师薇拉","守财奴老芬奇","阿格尼丝修女","小皮普"],ver:"v3.3 · 720×1280",ariaLang:"语言",ariaMute:"静音",ariaGuests:"已接待客人",comboMilestone:c=>"连击 x"+c+"！",teach:"👉 拖卡或点卡→点棺材 · 按键 1·2·3",hiddenNote:"◆珍宝 ●回忆 ▲秘密 · 标签色＝棺材色",teachWrong:(t,b)=>"这件是"+t+" → "+b,swapped:"（标签色＝目标棺色！）",next:(n,r)=>"只差 "+n+" 分到 "+r+" 级——再来一夜？",top:"最高评级！能刷新纪录吗？",card:(r,c,q)=>"放对 "+r+" · 连击 x"+c+" · 怪癖命中 "+q,cardTag:"你能装得更快吗？",seal:"封签",seals:["首次分拣","怪癖×5","连击×10","六位客人","S 评级","无瑕之夜"],prog:p=>p.state==="top"?("S · "+p.score+"/7000 · 错 "+p.miss+"/3"):p.state==="acc"?(p.rank+" · 分数够 "+p.next+" · 错 "+p.miss+">"+p.cap):(p.rank+"→"+p.next+" "+p.score+"/"+p.target+" · 错 "+p.miss+(p.state==="both"?">":"/")+p.cap),parts:(b,c,q,p,e,w)=>"基础 <b>"+b+"</b> · 连击 <b>+"+c+"</b> · 怪癖 <b>+"+q+"</b> · "+(w>0?"放错 <b>-"+p+"</b>（错 "+w+" 件）":e>0?"过期 <b>"+e+"</b> · 不扣分":"放错 <b>0</b> · 无瑕"),flawlessS:"全对无超时——干净的 S！",verdictDirty:(w,e)=>"S 级——但有 "+(w+e)+" 件遗物没归位（放错 "+w+" · 过期 "+e+"），差一点安息。",rankGate:(m,sc)=>"段位门槛＝分数＋失误：<b>S</b> 7000+ 且错≤3 · <b>A</b> 5000+ 且≤8 · <b>B</b> 3200+ 且≤15——你 <b>"+sc+"</b> 分 · 错 <b>"+m+"</b> 件",nextAcc:(r,cap,m)=>"分数够 "+r+"，但错了 "+m+" 件被门槛压住——"+r+" 需错≤"+cap+"。再来一夜？",nextBoth:(n,r,cap,m)=>"只差 "+n+" 分且错≤"+cap+"（你错 "+m+"）到 "+r+" 级——再来一夜？",cardBest:(b,n)=>"最高分 "+b+" · ✦ 封签 "+n+"/6"},
 ja:{score:"スコア",combo:"コンボ",ghost:"客",best:"ベスト",newbest:"新記録！",start:"夜勤スタート",again:"次の夜へ",share:"戦績カード保存",
  sub:"棺桶屋の夜勤。<br>幽霊の形見を正しい棺桶へドラッグ——<br><b style='color:var(--accent)'>客1人につき、ちょうど10秒。</b>",
  how:["幽霊6人<br>各10秒","棺桶3つ<br>タグを合わせよ","クセがルールを<br>入れ替える！"],keys:"ドラッグ、またはカード→棺桶タップ · キー 1 / 2 / 3 でも可",
@@ -644,10 +666,10 @@ ja:{score:"スコア",combo:"コンボ",ghost:"客",best:"ベスト",newbest:"�
  bins:["一緒に<br>持っていく","家族に<br>残す","夜明け前に<br>燃やす"],types:{treasure:"宝物",memory:"思い出",secret:"秘密"},
  stamps:["持参！","残した！","燃やした！"],quirk:"クセ！",miss:"ミス -50",missPts:d=>"ミス -"+d,dawn:"夜明け",sec:"10秒だけ！",
  noQuirk:"クセなし——<b>タグを合わせて！</b>",lines:["すべて定位置にね。<b>タグを合わせて！</b>","<b>思い出を燃やせ！</b>秘密は家族へ。","奇術師の<b>秘密は彼女と埋葬</b>。金は燃やして——呪われてる！","<b>写真は棺桶、金は子供たちへ。</b>稼いだんだ！","<b>思い出を燃やして</b>、子よ。秘密で家族を慰めて。","<b>おもちゃは一緒！</b>光るものはママへ。"],
- items:{"Diamond Brooch":"ダイヤのブローチ","Gold Pocket Watch":"金の懐中時計","Pearl Tiara":"真珠のティアラ","Ruby Ring":"ルビーの指輪","Silver Coins":"銀貨","Family Photo":"家族写真","Wedding Flowers":"結婚式の花","Fishing Rod":"釣り竿","Knitted Scarf":"編みマフラー","Toy Train":"おもちゃ列車","Sealed Letter":"封書","Locked Diary":"鍵付き日記","Mysterious Key":"謎の鍵","Poison Vial":"毒薬瓶","Cipher Map":"暗号地図"},
+ items:{"Diamond Brooch":"ダイヤのブローチ","Gold Pocket Watch":"金の懐中時計","Pearl Tiara":"真珠のティアラ","Ruby Ring":"ルビーの指輪","Silver Coins":"銀貨","Family Photo":"家族写真","Wedding Flowers":"結婚式の花","Fishing Rod":"釣り竿","Knitted Scarf":"編みマフラー","Toy Train":"おもちゃ列車","Sealed Letter":"封書","Locked Diary":"鍵付き日記","Mysterious Key":"謎の鍵","Poison Vial":"毒薬瓶","Cipher Map":"暗号地図","Jade Bracelet":"翡翠のブレスレット","Antique Vase":"骨董の花瓶","Crystal Ball":"水晶玉","Ivory Chess King":"象牙のキング","Opal Earrings":"オパールの耳飾り","Recipe Book":"レシピ帳","Seashell Tin":"貝殻の缶","Wool Mittens":"毛糸の手袋","Paper Kite":"紙凧","Music Box":"オルゴール","Coded Telegram":"暗号電報","False Passport":"偽パスポート","Smuggler Compass":"密輸者の羅針盤","Burned Will":"焼けた遺言書","Second Phone":"二台目の電話"},
  stats:(r,w,c,q,e,g)=>"正解：<b>"+r+"</b> · 誤り：<b>"+w+"</b> · 時間切れ：<b>"+e+"</b><br>最大コンボ：<b>x"+c+"</b> · クセ命中：<b>"+q+"</b> · 接客済み：<b>"+g+"/6</b><br>",
  verdict:{S:"全ての幽霊が安らかに。伝説の夜勤係！",A:"幽霊たちは概ね満足。",B:"まだ不満な幽霊も…",C:"今夜は苦戦——幽霊たちは再戦を待っている。"},
- names:["メイベル、94歳","ブラム船長","奇術師ヴェラ","守銭奴の老フィンチ","アグネス修道女","小さなピップ"],ver:"v3.2 · 720×1280",ariaLang:"言語",ariaMute:"ミュート",ariaGuests:"接客済み",comboMilestone:c=>"コンボ x"+c+"！",teach:"👉 ドラッグ／カード→棺桶タップ · キー 1·2·3",hiddenNote:"◆金 宝物 · ●緑 思い出 · ▲赤 秘密",teachWrong:(t,b)=>"これは"+t+" → "+b,swapped:"（水色タグ＝入替！）",next:(n,r)=>"あと "+n+" 点で "+r+" ランク——もう一夜？",top:"最高ランク！ベスト更新できる？",card:(r,c,q)=>"正解 "+r+" · コンボ x"+c+" · クセ命中 "+q,cardTag:"もっと速く詰められる？",seal:"封蝋",seals:["初仕分け","クセ×5","コンボ×10","客6人","Sランク","無傷の夜"],prog:p=>p.state==="top"?("S · "+p.score+"/7000 · ミス "+p.miss+"/3"):p.state==="acc"?(p.rank+" · スコアは "+p.next+" 到達 · ミス "+p.miss+">"+p.cap):(p.rank+"→"+p.next+" "+p.score+"/"+p.target+" · ミス "+p.miss+(p.state==="both"?">":"/")+p.cap),parts:(b,c,q,p,e,w)=>"基礎 <b>"+b+"</b> · コンボ <b>+"+c+"</b> · クセ <b>+"+q+"</b> · "+(w>0?"ミス <b>-"+p+"</b>（誤り "+w+"）":e>0?"時間切れ <b>"+e+"</b> · 減点なし":"ミス <b>0</b> · 無傷"),flawlessS:"無傷の夜——クリーンS！",verdictDirty:(w,e)=>"Sランク——でも形見 "+(w+e)+" 点が帰れなかった（誤り "+w+" · 時間切れ "+e+"）。あと少しで安らかに。",rankGate:(m,sc)=>"ランク＝スコア＋ミス：<b>S</b> 7000+ & ミス≤3 · <b>A</b> 5000+ & ≤8 · <b>B</b> 3200+ & ≤15——あなた <b>"+sc+"</b> 点 · ミス <b>"+m+"</b>"+"</b>",nextAcc:(r,cap,m)=>"スコアは "+r+" 到達、でもミス "+m+" で届かず——"+r+" はミス≤"+cap+"。もう一夜？",nextBoth:(n,r,cap,m)=>"あと "+n+" 点＋ミス≤"+cap+"（あなた "+m+"）で "+r+" ランク——もう一夜？",cardBest:(b,n)=>"ベストスコア "+b+" · ✦ 封蝋 "+n+"/6"}};
+ names:["メイベル、94歳","ブラム船長","奇術師ヴェラ","守銭奴の老フィンチ","アグネス修道女","小さなピップ"],ver:"v3.3 · 720×1280",ariaLang:"言語",ariaMute:"ミュート",ariaGuests:"接客済み",comboMilestone:c=>"コンボ x"+c+"！",teach:"👉 ドラッグ／カード→棺桶タップ · キー 1·2·3",hiddenNote:"◆宝物 ●思い出 ▲秘密 · タグ色＝棺桶色",teachWrong:(t,b)=>"これは"+t+" → "+b,swapped:"（タグ色＝行き先の棺桶色！）",next:(n,r)=>"あと "+n+" 点で "+r+" ランク——もう一夜？",top:"最高ランク！ベスト更新できる？",card:(r,c,q)=>"正解 "+r+" · コンボ x"+c+" · クセ命中 "+q,cardTag:"もっと速く詰められる？",seal:"封蝋",seals:["初仕分け","クセ×5","コンボ×10","客6人","Sランク","無傷の夜"],prog:p=>p.state==="top"?("S · "+p.score+"/7000 · ミス "+p.miss+"/3"):p.state==="acc"?(p.rank+" · スコアは "+p.next+" 到達 · ミス "+p.miss+">"+p.cap):(p.rank+"→"+p.next+" "+p.score+"/"+p.target+" · ミス "+p.miss+(p.state==="both"?">":"/")+p.cap),parts:(b,c,q,p,e,w)=>"基礎 <b>"+b+"</b> · コンボ <b>+"+c+"</b> · クセ <b>+"+q+"</b> · "+(w>0?"ミス <b>-"+p+"</b>（誤り "+w+"）":e>0?"時間切れ <b>"+e+"</b> · 減点なし":"ミス <b>0</b> · 無傷"),flawlessS:"無傷の夜——クリーンS！",verdictDirty:(w,e)=>"Sランク——でも形見 "+(w+e)+" 点が帰れなかった（誤り "+w+" · 時間切れ "+e+"）。あと少しで安らかに。",rankGate:(m,sc)=>"ランク＝スコア＋ミス：<b>S</b> 7000+ & ミス≤3 · <b>A</b> 5000+ & ≤8 · <b>B</b> 3200+ & ≤15——あなた <b>"+sc+"</b> 点 · ミス <b>"+m+"</b>"+"</b>",nextAcc:(r,cap,m)=>"スコアは "+r+" 到達、でもミス "+m+" で届かず——"+r+" はミス≤"+cap+"。もう一夜？",nextBoth:(n,r,cap,m)=>"あと "+n+" 点＋ミス≤"+cap+"（あなた "+m+"）で "+r+" ランク——もう一夜？",cardBest:(b,n)=>"ベストスコア "+b+" · ✦ 封蝋 "+n+"/6"}};
 const LANGS=["en","zh","ja"];let LANG="en";
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 let SAVE=store.get("deadline10_save",{best:0,rank:"-",plays:0,seals:[],lang:"en",muted:false});
@@ -683,7 +705,7 @@ function applyLang(){document.documentElement.lang=LANG;$("btn-lang").textConten
  if($("banner").classList.contains("on")&&round<GHOSTS.length){$("banner-big").textContent=T().names[curRun().idx]+" "+curGhost().hat;$("banner-small").innerHTML=ghostLine()+" <b style='color:var(--accent)'>"+T().sec+"</b>";}
  $("opshint").textContent=T().teach;if(state==="play")teachDefault();}
 function spawnKeepName(){if(!cur)return;itemEl.querySelector(".iname").textContent=T().items[cur.name]||cur.name;
- const tag=itemEl.querySelector(".itag");tag.textContent=round>=2?SHAPE[cur.type]+" ? ? ?":SHAPE[cur.type]+" "+T().types[cur.type];const nt=itemEl.querySelector(".inote");nt.innerHTML=round>=2?T().hiddenNote.replace(/[◆●▲]/g,m=>'<span class="hsym">'+m+"</span>"):"";nt.classList.toggle("on",round>=2);}
+ paintTag();}
 $("btn-lang").onclick=e=>{e.stopPropagation();LANG=LANGS[(LANGS.indexOf(LANG)+1)%3];SAVE.lang=LANG;store.set("deadline10_save",SAVE);applyLang();};
 function setMuted(m){SAVE.muted=m;SFX.muted=m;BGM.setMuted(m);$("btn-mute").classList.toggle("off",m);$("btn-mute").textContent=m?"✕":"♪";store.set("deadline10_save",SAVE);}
 $("btn-mute").onclick=e=>{e.stopPropagation();setMuted(!SAVE.muted);};
@@ -749,7 +771,7 @@ if(q.get("autotest")==="1"){window.__autotest=true;
   expired=0;renderResult();const cleanOk=$("finalstats").textContent.includes("rests in peace");
   wrong=sW;expired=sE;score=sS;ptsParts.pen=sP;renderResult();log.push("verdict-align="+(dirtyOk&&cleanOk?"ok":"FAIL"));}
  {show("play");round=0;startRound();const tl0=timeLeft;log.push("banner-pause="+(locked&&tl0===10&&$("banner").classList.contains("on")&&getComputedStyle($("banner")).pointerEvents==="auto"?"ok":"FAIL tl="+tl0));dismissBanner(bannerSeq);log.push("banner-dismiss="+(!locked&&clockRunning&&timeLeft===10?"ok":"FAIL tl="+timeLeft));cancelAnimationFrame(raf);locked=true;clockRunning=false;}
- {const sb=$("sealbar").getBoundingClientRect(),wr2=$("wrap").getBoundingClientRect();log.push("sealbar-rail="+(sb.height>sb.width*2&&sb.left-wr2.left>=0&&sb.right<=wr2.right?"ok":"FAIL "+Math.round(sb.width)+"x"+Math.round(sb.height)));log.push("ver-stamp="+($("ver").textContent==="v3.2 · 720×1280"?"ok":"FAIL "+$("ver").textContent));
+ {const sb=$("sealbar").getBoundingClientRect(),wr2=$("wrap").getBoundingClientRect();log.push("sealbar-rail="+(sb.height>sb.width*2&&sb.left-wr2.left>=0&&sb.right<=wr2.right?"ok":"FAIL "+Math.round(sb.width)+"x"+Math.round(sb.height)));log.push("ver-stamp="+($("ver").textContent==="v3.3 · 720×1280"?"ok":"FAIL "+$("ver").textContent));
   log.push("banner-ms="+(BANNER_MS===800?"ok":"FAIL "+BANNER_MS));
   const br=$("banner").getBoundingClientRect(),ir=itemEl.getBoundingClientRect();
   log.push("banner-above-card="+(br.bottom<=ir.top+2?"ok":"FAIL bannerBottom="+Math.round(br.bottom)+" cardTop="+Math.round(ir.top)));
@@ -837,6 +859,15 @@ if(q.get("autotest")==="1"){window.__autotest=true;
   log.push("hidden-big="+(tg.classList.contains("hidden-tag")&&parseFloat(getComputedStyle(tg).fontSize)>=18&&nt3.querySelector(".hsym")?"ok":"FAIL "+getComputedStyle(tg).fontSize));
   const wr=$("wrap").getBoundingClientRect();
   log.push("desktop-fit="+(wr.height<=innerHeight+1&&wr.width<=innerWidth+1?"ok":"FAIL "+wr.width+"x"+wr.height+" vs "+innerWidth+"x"+innerHeight));}
+ { /* round16: tag colour = target coffin, quirk re-colours; pool 30 */
+  let tagOk=ITEMS.length===30&&new Set(ITEMS.map(i=>i.name)).size===30&&["treasure","memory","secret"].every(t=>ITEMS.filter(i=>i.type===t).length===10);
+  for(const pr of [null,...SWAP_PAIRS]){runGhosts=[{idx:0,swap:pr}];round=0;applyGhost();
+   for(const t of TYPES){cur={name:"X",emoji:"💎",type:t};paintTag();const tg=itemEl.querySelector(".itag"),dest=binType.indexOf(t);
+    if(+tg.dataset.dest!==dest||!tg.classList.contains("tag-dest"+dest))tagOk=false;
+    if(bins[dest].querySelector(".chip").style.background==="")tagOk=false;}}
+  log.push("tag-dest-color="+(tagOk?"ok":"FAIL"));
+  log.push("item-pool-30="+(ITEMS.length===30&&Object.keys(T().items).length>=30?"ok":"FAIL n="+ITEMS.length));
+  runGhosts=makeRun();round=2;applyGhost();spawn();}
  const d=document.createElement("div");d.id="autotest";d.textContent=document.title+" | "+log.join(" | ");
  d.style.cssText="position:absolute;left:0;top:0;background:#000;color:#0f0;z-index:99;font-size:12px;padding:4px";document.body.appendChild(d);
 }
