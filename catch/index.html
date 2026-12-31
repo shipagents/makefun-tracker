@@ -108,6 +108,8 @@ body{display:flex;align-items:center;justify-content:center;min-height:100vh;bac
 #ver{left:10px;right:auto;top:10px;bottom:auto;pointer-events:none}
 /* round10: judge banner lower, seals horizontal */
 #judge{top:25.5%} /* round12: banner clear of socket/plug target zone */
+/* round13: miss label is one short line, never wraps */
+#judge-sub{white-space:nowrap;max-width:98%;font-size:clamp(12px,3.9vw,19px);font-size:clamp(12px,3.9cqw,19px);padding:8px 16px}
 #sealbar{top:36px;bottom:auto;left:10px;transform:none;flex-direction:row}
 #sealbar .seal{width:24px;height:24px;font-size:11px;flex:none}
 </style></head><body>
@@ -134,7 +136,7 @@ body{display:flex;align-items:center;justify-content:center;min-height:100vh;bac
  <canvas id="card" width="720" height="1280"></canvas>
  <div class="btnrow"><button id="btn-again">NEXT SHIFT</button><button id="btn-share" class="secondary">SAVE SHARE CARD</button></div>
 </section>
-<div id="ver">v2.8 · 720×1280</div>
+<div id="ver">v2.9 · 720×1280</div>
 </div>
 <script>
 "use strict";
@@ -197,7 +199,7 @@ function feedbackLock(ms){
   if(state==="play")locked=false;},ms||700);
 }
 function burst(px,py,n,c){for(let i=0;i<n;i++)sparks.push({x:px,y:py,vx:(Math.random()-.5)*520,vy:-Math.random()*420-60,life:.7+Math.random()*.5,c:c||"#ffc53d",r:3+Math.random()*5});}
-function flash(color){const f=$("flash");f.style.background=color;f.style.opacity=.34;flashT=.34;}
+function flash(color,op){const f=$("flash");f.style.background=color;f.style.opacity=op||.34;flashT=op||.34;} /* round13: dark flash on real fuse burn */
 
 function startGame(){SFX.unlock();BGM.start();SFX.start();SAVE.plays++;store.set("catchspark_save",SAVE);score=0;combo=0;bestCombo=0;catches=0;perfects=0;misses=0;missEarly=0;missLate=0;missTimeout=0;forgiven=0;overtime=0;fuses=3;timeLeft=10;phase=-0.42;locked=false;coolUntil=0;activePid=null;feedbackSeq++;graceUsed=false;rollSocket();clearJudge();popups=[];sparks=[];shake=0;flashT=0;$("flash").style.opacity=0;holding=false;charge=0;hitstop=0;missArrow=null;$("hint").innerHTML=T().teach;hud();show("play");}
 function resetTrip(){rollSocket();overtime=0;timeLeft=10;lastTick=99;holding=false;charge=0;$("clock").textContent="10.0";$("clock").classList.remove("low");}
@@ -220,9 +222,9 @@ function bite(){
    const near=(dist-win)/Math.max(120,velPx)<0.1,grace=!near&&!graceUsed; /* round12: SO CLOSE (<0.1s equiv) burns no fuse, first-miss grace kept */
    if(near||grace)forgiven++;if(grace)graceUsed=true;if(!near&&!grace)fuses--;missArrow=null;
    const vel=Math.cos(phase),early=vel*offset<0,dir=offset<0?1:-1;if(early)missEarly++;else missLate++; /* round11: arrow points back toward the socket (early=keep swinging that way, late=it was back that way) */
-   missArrow={dir:dir,early:early,until:performance.now()+1700,x:t.x,y:t.y};if(!near&&!grace)fuseFlash();hitstop=.05;$("hint").innerHTML=T().hint;
-   showJudge((dir>0?"▶ ":"◀ ")+(early?T().early:T().late),
-     (near?T().close+" ":"")+T().plugwas(side)+(early?T().earlyHint:T().lateHint)+" · "+(near?T().saved+" · "+T().closeSaved:grace?T().saved+" · "+T().forgiven:T().blown)+" · "+T().fusesleft(Math.max(0,fuses)),early?"#6ecbff":"#ff8a5c",1450);
+   missArrow={dir:dir,early:early,until:performance.now()+1700,x:t.x,y:t.y};const burned=!near&&!grace;if(burned){fuseFlash();flash("#05070f",.62);}hitstop=.05;$("hint").innerHTML=T().hint;
+   showJudge(burned?"⚡ "+T().tripped:(dir>0?"▶ ":"◀ ")+(early?T().early:T().late),
+     (dir>0?"▶ ":"◀ ")+(early?T().earlyHint:T().lateHint)+" · "+(near?T().closeSaved:grace?T().forgiven:T().blown+" · "+Math.max(0,fuses)+"/3"),burned?"#ff5d5d":early?"#6ecbff":"#ff8a5c",1450);
    hud();
    if(fuses<=0){finish(false);return;}
    resetTrip();feedbackLock(1450);
@@ -231,7 +233,7 @@ function bite(){
 function trip(){
  if(state!=="play"||locked)return;
  const teach=teachMode();combo=0;misses++;missTimeout++;missArrow=null;if(teach){graceUsed=true;forgiven++;}else fuses--;shake=18;SFX.trip();
- if(!teach){fuseFlash();} /* round11: no red flash */$("hint").innerHTML=T().hint;showJudge(T().tripped,T().nobite+" · "+T().timeoutRule+" · "+(teach?T().saved+" · "+T().forgiven:T().blown)+" · "+T().fusesleft(Math.max(0,fuses)),"#ff5d5d",1600);
+ if(!teach){fuseFlash();flash("#05070f",.62);} /* round13: real burn = BREAKER TRIPPED + dark flash */$("hint").innerHTML=T().hint;showJudge("⚡ "+T().tripped,T().nobite+" · "+(teach?T().forgiven:T().blown+" · "+Math.max(0,fuses)+"/3"),"#ff5d5d",1600);
  hud();
  if(fuses<=0){finish(false);return;}
  resetTrip();feedbackLock(1600);
@@ -264,7 +266,7 @@ function drawCard(r,won){
  g.fillStyle="#ffc53d";g.fillText("SPARK",360,248);
  g.font="900 130px system-ui";g.fillText(r,360,820);
  g.fillStyle="#fff6e3";g.font="900 56px system-ui";g.fillText(T().score.toUpperCase()+" "+score,360,920);
- g.fillStyle="#b9c4de";g.font="700 34px system-ui";
+ g.fillStyle="#ffffff";g.shadowColor="rgba(0,0,0,.85)";g.shadowBlur=8;g.font="700 34px system-ui"; /* round13: card small text white */
  g.fillText(T().card(catches,bestCombo),360,990);g.fillText(T().cardBest(SAVE.best,SAVE.seals.length),360,1045);
  g.fillText(won?T().cardTagWin:T().cardTagLose,360,1115);
 }
@@ -425,31 +427,31 @@ en:{score:"Score",combo:"COMBO",fuses:"FUSES",best:"BEST",newbest:"NEW BEST!",st
  how:["charge<br>the bite","seconds<br>of spark life","catches<br>light the city"],keys:"Touch / mouse / SPACE — hold, then release in the glow",
  hint:'10s spark! HOLD · <b>RELEASE</b> in the glow!<br>Miss or timeout = −1 fuse',teach:"SLOW-MO first bite — no fuse at risk!",good:"GOOD",perf:"PERFECT",early:"TOO EARLY",late:"TOO LATE",bitehere:"BITE HERE",district:"DISTRICT",lit:"LIT",
  districts:["LANTERN ROW","NEON MARKET","HARBOR HEIGHTS"],perfect:"PERFECT!",caught:"CAUGHT!",saved:"FUSE SAVED!",close:"SO CLOSE!",missed:"MISSED ",left:"LEFT",right:"RIGHT",
- plugwas:s=>"Plug was on the "+s+" — ",forgiven:"First miss forgiven",closeSaved:"Near miss — no fuse burned",blown:"Fuse blown −1",earlyHint:"too soon: wait, let it swing in",lateHint:"too late: release sooner, it passed the glow",timeoutRule:"timeout burns a fuse too",fusesleft:n=>"Fuses "+n+"/3 left",
+ plugwas:s=>"Plug was on the "+s+" — ",forgiven:"First miss forgiven",closeSaved:"no fuse burned",blown:"Fuse blown −1",earlyHint:"too soon — wait",lateHint:"too late — sooner",timeoutRule:"timeout burns a fuse too",fusesleft:n=>"Fuses "+n+"/3 left",
  tripped:"BREAKER TRIPPED!",nobite:"No bite in 10.0s",citylit:"CITY LIT!",blackout:"BLACKOUT…",
  stats:(c,p,m,b,f,e,l,t,g)=>"Catches: <b>"+c+"/9</b> · Perfect: <b>"+p+"</b> · Misses: <b>"+m+"</b>"+(g?" ("+g+" forgiven)":"")+" (early "+e+" · late "+l+" · timeout "+t+")<br>Best combo: <b>x"+b+"</b> · Fuses left: <b>"+f+"/3</b><br>",nextCatch:(n,r)=>"Just "+n+" more bite"+(n>1?"s":"")+" to rank "+r+" — one more shift?",nextWin:"City lit! Chase a flawless S?",tipTimeout:"Tip: release before the clock dies — holding buys 0.4s grace",tipEarly:"Tip: wait a beat longer before releasing",tipLate:"Tip: release a beat sooner",tipPerfect:"Tip: full charge widens the glow",
  verdict:(w,c)=>w?"Every window glows. Rivet takes a bow.":c>=6?"So close — the harbor is still dark.":"The city naps a little longer…",
- max:"MAX!",holdLonger:"HOLD to charge!",howBold:["HOLD","10.0","9"],ver:"v2.8 · 720×1280",ariaLang:"Language",ariaMute:"Mute",districtClear:"DISTRICT LIT!",card:(c,b)=>c+"/9 lit · x"+b+" combo",cardTagWin:"Can you light it faster?",cardTagLose:"Relay the 10-second spark?",seal:"Sticker",cardBest:(b,n)=>"Best score "+b+" · ✦ Stickers "+n+"/6",seals:["First Bite","Perfect ×3","District 2","City Lit","S Rank","No Fuse Lost"]},
+ max:"MAX!",holdLonger:"HOLD to charge!",howBold:["HOLD","10.0","9"],ver:"v2.9 · 720×1280",ariaLang:"Language",ariaMute:"Mute",districtClear:"DISTRICT LIT!",card:(c,b)=>c+"/9 lit · x"+b+" combo",cardTagWin:"Can you light it faster?",cardTagLose:"Relay the 10-second spark?",seal:"Sticker",cardBest:(b,n)=>"Best score "+b+" · ✦ Stickers "+n+"/6",seals:["First Bite","Perfect ×3","District 2","City Lit","S Rank","No Fuse Lost"]},
 zh:{score:"分数",combo:"连击",fuses:"保险丝",best:"最高纪录",newbest:"新纪录！",start:"开始抢修",again:"下一班",share:"保存战绩卡",
  sub:"<b>这根火花只活 10 秒！</b><br>熄灭前接力——Rivet 必须咬住摆动的电线，<br>正好咬进发光插座！<br><b>咬空或火花熄灭 = 烧保险丝</b>（第一次咬空免烧）。<br>每次咬中，点亮一根新的 10 秒火花。",
  how:["蓄力<br>咬合","秒<br>火花寿命","次咬中<br>点亮全城"],keys:"触屏 / 鼠标 / 空格——按住，在光圈里松手",
  hint:"火花只活10秒 · 按住，在光圈里<b>松手</b>！<br>咬空或超时 = 烧 1 根保险丝",teach:"慢动作首咬——不烧保险丝！",good:"判定区",perf:"完美区",early:"松早了",late:"松晚了",bitehere:"咬这里",district:"街区",lit:"已点亮",
  districts:["灯笼巷","霓虹市场","海港高地"],perfect:"完美！",caught:"咬住了！",saved:"保险丝保住了！",close:"就差一点！",missed:"偏",left:"左",right:"右",
- plugwas:s=>"插头在光圈"+(s==="LEFT"?"左侧":"右侧")+" — ",forgiven:"第一次咬空免烧",closeSaved:"近失——不烧保险丝",blown:"保险丝烧了 −1",earlyHint:"松早了：再等一拍让它摆进来",lateHint:"松晚了：早一拍松手，它已过光圈",timeoutRule:"超时也烧保险丝",fusesleft:n=>"剩余保险丝 "+n+"/3",
+ plugwas:s=>"插头在光圈"+(s==="LEFT"?"左侧":"右侧")+" — ",forgiven:"第一次咬空免烧",closeSaved:"不烧保险丝",blown:"保险丝烧了 −1",earlyHint:"松早了：等一拍",lateHint:"松晚了：早一拍",timeoutRule:"超时也烧保险丝",fusesleft:n=>"剩余保险丝 "+n+"/3",
  tripped:"断路器跳闸！",nobite:"10.0 秒内没咬",citylit:"全城点亮！",blackout:"全城停电…",
  stats:(c,p,m,b,f,e,l,t,g)=>"咬中：<b>"+c+"/9</b> · 完美：<b>"+p+"</b> · 咬空：<b>"+m+"</b>"+(g?"（免烧 "+g+" 次）":"")+"（早 "+e+" · 晚 "+l+" · 超时 "+t+"）<br>最高连击：<b>x"+b+"</b> · 剩余保险丝：<b>"+f+"/3</b><br>",nextCatch:(n,r)=>"再咬中 "+n+" 口就到 "+r+" 级——再来一班？",nextWin:"全城点亮！冲无瑕 S？",tipTimeout:"技巧：时钟归零前松手——按住有 0.4 秒宽限",tipEarly:"技巧：再多等一拍再松手",tipLate:"技巧：早一拍松手",tipPerfect:"技巧：满蓄光圈更宽",
  verdict:(w,c)=>w?"每扇窗都亮了。Rivet 鞠躬谢幕。":c>=6?"就差一点——海港还暗着。":"城市再多睡一会儿…",
- max:"满蓄！",holdLonger:"按住蓄力！",howBold:["按住","10.0","9"],ver:"v2.8 · 720×1280",ariaLang:"语言",ariaMute:"静音",districtClear:"街区点亮！",card:(c,b)=>c+"/9 已点亮 · 连击 x"+b,cardTagWin:"你能点得更快吗？",cardTagLose:"接力这根10秒火花？",seal:"工牌贴纸",cardBest:(b,n)=>"最高分 "+b+" · ✦ 工牌贴纸 "+n+"/6",seals:["首次咬中","完美×3","第二街区","全城点亮","S 评级","零烧丝"]},
+ max:"满蓄！",holdLonger:"按住蓄力！",howBold:["按住","10.0","9"],ver:"v2.9 · 720×1280",ariaLang:"语言",ariaMute:"静音",districtClear:"街区点亮！",card:(c,b)=>c+"/9 已点亮 · 连击 x"+b,cardTagWin:"你能点得更快吗？",cardTagLose:"接力这根10秒火花？",seal:"工牌贴纸",cardBest:(b,n)=>"最高分 "+b+" · ✦ 工牌贴纸 "+n+"/6",seals:["首次咬中","完美×3","第二街区","全城点亮","S 评级","零烧丝"]},
 ja:{score:"スコア",combo:"コンボ",fuses:"ヒューズ",best:"ベスト",newbest:"新記録！",start:"修理スタート",again:"次のシフト",share:"戦績カード保存",
  sub:"<b>この火花は10秒しか生きない！</b><br>消える前にリレー——Rivet が揺れる電線を<br>光るソケットで噛め！<br><b>ミス・消滅 = ヒューズ切れ</b>（初回ミス免除）。<br>噛むたび、新しい10秒の火花が灯る。",
  how:["チャージ<br>して噛む","秒<br>火花の命","回噛んで<br>街を点灯"],keys:"タッチ / マウス / スペースキー——押して、光の中で離す",
  hint:"火花は10秒だけ · 押して、光の中で<b>離せ</b>！<br>ミス・時間切れ = ヒューズ −1",teach:"スロー初噛み——ヒューズ無事！",good:"判定",perf:"完璧",early:"早すぎ",late:"遅すぎ",bitehere:"ここを噛め",district:"地区",lit:"点灯",
  districts:["ランタン通り","ネオン市場","港の高台"],perfect:"パーフェクト！",caught:"噛めた！",saved:"ヒューズ無事！",close:"あと少し！",missed:"ミス ",left:"左",right:"右",
- plugwas:s=>"プラグは光の"+(s==="LEFT"?"左":"右")+" — ",forgiven:"初回ミス免除",closeSaved:"ニアミス——ヒューズ無事",blown:"ヒューズ切れ −1",earlyHint:"早すぎ：もう一拍待って",lateHint:"遅すぎ：一拍早く離して",timeoutRule:"時間切れもヒューズ切れ",fusesleft:n=>"残りヒューズ "+n+"/3",
+ plugwas:s=>"プラグは光の"+(s==="LEFT"?"左":"右")+" — ",forgiven:"初回ミス免除",closeSaved:"ヒューズ無事",blown:"ヒューズ切れ −1",earlyHint:"早すぎ：待って",lateHint:"遅すぎ：早く離して",timeoutRule:"時間切れもヒューズ切れ",fusesleft:n=>"残りヒューズ "+n+"/3",
  tripped:"ブレーカー落ちた！",nobite:"10.0秒噛めなかった",citylit:"街が点灯！",blackout:"停電…",
  stats:(c,p,m,b,f,e,l,t,g)=>"成功：<b>"+c+"/9</b> · 完璧：<b>"+p+"</b> · ミス：<b>"+m+"</b>"+(g?"（免除 "+g+" 回）":"")+"（早すぎ "+e+" · 遅すぎ "+l+" · 時間切れ "+t+"）<br>最大コンボ：<b>x"+b+"</b> · 残りヒューズ：<b>"+f+"/3</b><br>",nextCatch:(n,r)=>"あと "+n+" 回噛めば "+r+" ランク——もう一交代？",nextWin:"街が点灯！無傷Sを狙う？",tipTimeout:"コツ：時計が尽きる前に離す——ホールドで0.4秒猶予",tipEarly:"コツ：一拍長く待って離す",tipLate:"コツ：一拍早く離す",tipPerfect:"コツ：フルチャージで光が広がる",
  verdict:(w,c)=>w?"全ての窓が光る。Rivet がお辞儀。":c>=6?"あと少し——港はまだ暗い。":"街はもう少し眠る…",
- max:"フル！",holdLonger:"押してチャージ！",howBold:["押して","10.0","9"],ver:"v2.8 · 720×1280",ariaLang:"言語",ariaMute:"ミュート",districtClear:"地区点灯！",card:(c,b)=>c+"/9 点灯 · コンボ x"+b,cardTagWin:"もっと速く灯せる？",cardTagLose:"10秒の火花をリレーできる？",seal:"ステッカー",cardBest:(b,n)=>"ベストスコア "+b+" · ✦ ステッカー "+n+"/6",seals:["初成功","完璧×3","地区2","街点灯","Sランク","ヒューズ無傷"]}};
+ max:"フル！",holdLonger:"押してチャージ！",howBold:["押して","10.0","9"],ver:"v2.9 · 720×1280",ariaLang:"言語",ariaMute:"ミュート",districtClear:"地区点灯！",card:(c,b)=>c+"/9 点灯 · コンボ x"+b,cardTagWin:"もっと速く灯せる？",cardTagLose:"10秒の火花をリレーできる？",seal:"ステッカー",cardBest:(b,n)=>"ベストスコア "+b+" · ✦ ステッカー "+n+"/6",seals:["初成功","完璧×3","地区2","街点灯","Sランク","ヒューズ無傷"]}};
 const LANGS=["en","zh","ja"];let LANG="en";
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 let SAVE=store.get("catchspark_save",{best:0,rank:"-",plays:0,seals:[],lang:"en",muted:false});
@@ -480,7 +482,7 @@ function applyLang(){document.documentElement.lang=LANG;$("btn-lang").textConten
  hud();renderSeals();refreshUnlockToast();clearJudge();
  if(state==="result")renderResult();}
 $("btn-lang").onclick=e=>{e.stopPropagation();LANG=LANGS[(LANGS.indexOf(LANG)+1)%3];SAVE.lang=LANG;store.set("catchspark_save",SAVE);applyLang();};
-function setMuted(m){SAVE.muted=m;SFX.muted=m;BGM.setMuted(m);const b=$("btn-mute");b.classList.toggle("off",m);b.textContent=m?"✕":"♪";b.setAttribute("aria-pressed",m?"true":"false");store.set("catchspark_save",SAVE);}
+function setMuted(m){SAVE.muted=m;SFX.muted=m;BGM.setMuted(m);const b=$("btn-mute");b.classList.toggle("off",m);b.textContent=m?"✕":"♪";b.setAttribute("aria-pressed",m?"true":"false");b.title=m?"Muted":"Sound on";b.setAttribute("aria-label",m?"Muted":"Sound on");store.set("catchspark_save",SAVE);}
 $("btn-mute").onclick=e=>{e.stopPropagation();setMuted(!SAVE.muted);};
 document.addEventListener("keydown",e=>{if(e.key==="l"||e.key==="L")$("btn-lang").click();if(e.key==="m"||e.key==="M")setMuted(!SAVE.muted);});
 document.addEventListener("pointerdown",()=>{SFX.unlock();BGM.start();},{once:true});
@@ -492,7 +494,7 @@ if(q.get("shot")==="unlock"){show("play");catches=1;score=420;combo=1;fuses=3;ti
 if(q.get("shot")==="bright"){show("play");catches=4;score=1450;combo=3;fuses=3;timeLeft=7.4;phase=0.12;holding=false;charge=0;hud();$("clock").textContent="7.4";locked=true;}
 if(q.get("shot")==="dying"){show("play");catches=4;score=1450;combo=3;fuses=3;timeLeft=1.2;phase=0.12;holding=false;charge=0;hud();$("clock").textContent="1.2";$("clock").classList.add("low");locked=true;}
 if(q.get("shot")==="play"){show("play");catches=4;score=1450;combo=3;fuses=3;timeLeft=7.4;phase=0.12;holding=true;charge=.7;hud();$("clock").textContent="7.4";}
-if(q.get("shot")==="miss"){show("play");catches=2;misses=1;score=620;combo=0;fuses=3;timeLeft=8.6;phase=2.2;holding=false;charge=.4;hud();$("clock").textContent="8.6";const t=tip();missArrow={dir:t.x<socketX()?1:-1,early:true,until:performance.now()+60000,x:t.x,y:t.y};showJudge((missArrow.dir>0?"▶ ":"◀ ")+T().early,T().plugwas(t.x<socketX()?"LEFT":"RIGHT")+T().earlyHint+" · "+T().saved+" · "+T().fusesleft(3),"#6ecbff",60000);}
+if(q.get("shot")==="miss"){show("play");catches=2;misses=1;score=620;combo=0;fuses=3;timeLeft=8.6;phase=2.2;holding=false;charge=.4;hud();$("clock").textContent="8.6";const t=tip();missArrow={dir:t.x<socketX()?1:-1,early:true,until:performance.now()+60000,x:t.x,y:t.y};showJudge((missArrow.dir>0?"▶ ":"◀ ")+T().early,T().earlyHint+" · "+T().closeSaved,"#6ecbff",60000);}
 if(q.get("shot")==="resultLose"){catches=2;perfects=1;bestCombo=2;score=485;fuses=0;misses=4;missEarly=0;missLate=1;missTimeout=3;forgiven=1;finish(false);}
 if(q.get("shot")==="result"){catches=9;perfects=4;bestCombo=9;score=2860;fuses=2;misses=2;missEarly=1;missLate=1;missTimeout=0;finish(true);}
 if(q.get("autotest")==="1"){
@@ -524,7 +526,7 @@ if(q.get("autotest")==="1"){
   clearJudge();}
  {log.push("forgiven-acct="+(misses-forgiven<=3?"ok":"FAIL m="+misses+" g="+forgiven));
   log.push("result-hook="+($("nextcatch").textContent.length>8?"ok":"FAIL "+$("nextcatch").textContent));
-  log.push("ver-stamp="+($("ver").textContent==="v2.8 · 720×1280"?"ok":"FAIL "+$("ver").textContent));
+  log.push("ver-stamp="+($("ver").textContent==="v2.9 · 720×1280"?"ok":"FAIL "+$("ver").textContent));
   {const c0=catches;catches=0;charge=0;const w0=winNow(),s0=swingSlow();catches=2;const w2=winNow(),s2=swingSlow();catches=3;const w3=winNow(),s3=swingSlow();catches=c0;
    log.push("first3-window="+(Math.abs(w0/(94*.95)-1.6)<.001&&Math.abs(w2/(94*.95)-1.6)<.001&&Math.abs(w3/(82*.95)-1)<.001&&s0===.62&&s2===.62&&s3===1?"ok":"FAIL "+w0+"/"+w2+"/"+w3+" slow "+s0+"/"+s3));}
   {showJudge("X","x","#fff",60000);popup("Y",360,300,"#fff");
@@ -557,6 +559,15 @@ if(q.get("autotest")==="1"){
    setMuted(true);const mi2=$("btn-mute").textContent,ap=$("btn-mute").getAttribute("aria-pressed");setMuted(false);
    log.push("mute-aria="+(mi2==="✕"&&ap==="true"&&$("btn-mute").textContent==="♪"&&$("btn-mute").getAttribute("aria-pressed")==="false"?"ok":"FAIL"));
    catches=2;finish(false);log.push("rank-no-flash="+($("rank").textContent==="D"&&state==="result"?"ok":"FAIL "+$("rank").textContent));}
+ {startGame();graceUsed=true;fuses=3;forgiven=0;misses=0;charge=0;locked=false;
+   let bp2=0,bd2=-1;for(let pp=0;pp<6.3;pp+=.01){phase=pp;const dd=Math.abs(tip().x-socketX());if(dd>bd2){bd2=dd;bp2=pp;}}phase=bp2;bite();
+   const burnOk=fuses===2&&$("judge-main").textContent.includes("BREAKER TRIPPED")&&flashT>=.6&&$("flash").style.background!=="";
+   const oneLine=getComputedStyle($("judge-sub")).whiteSpace==="nowrap"&&$("judge-sub").textContent.length<=42;
+   log.push("burn-tripped-dark="+(burnOk?"ok":"FAIL fuses="+fuses+" main="+$("judge-main").textContent+" flashT="+flashT));
+   log.push("miss-oneline="+(oneLine?"ok":"FAIL sub="+$("judge-sub").textContent));
+   setMuted(true);const mt=$("btn-mute").title,mi3=$("btn-mute").textContent;setMuted(false);
+   log.push("mute-state-clear="+(mi3==="✕"&&mt==="Muted"&&$("btn-mute").textContent==="♪"&&$("btn-mute").title==="Sound on"?"ok":"FAIL "+mi3+"/"+mt));
+   catches=2;finish(false);}
  document.title="AUTOTEST catches="+catches+" score="+score+" rank="+rankOf()+" state="+state;
  const d=document.createElement("div");d.id="autotest";d.textContent=document.title+" | "+log.join(" | ");
  d.style.cssText="position:absolute;left:0;top:0;background:#000;color:#0f0;z-index:99;font-size:12px;padding:4px";document.body.appendChild(d);
