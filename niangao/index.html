@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一刀切年糕 · 原型 v1.0</title>
+<style>body{margin:0;background:#1a0f0a;color:#fff;font-family:sans-serif;text-align:center}canvas{display:block;margin:auto;max-width:100vw;height:100dvh;touch-action:none}</style></head>
+<body><canvas id="c" width="720" height="1280"></canvas><script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let order=1,score=0,state='cut',line=null,result='',face='😐',fill='豆沙';
+const guests=['奶奶','小孩','猫'];function draw(){x.fillStyle='#1a0f0a';x.fillRect(0,0,720,1280);
+x.fillStyle='#ffe9c4';x.font='bold 64px sans-serif';x.fillText('一刀切年糕',180,120);
+x.font='36px sans-serif';x.fillText(`第${order}/10单 · ${guests[(order-1)%3]}要2等分 · 分${score}`,130,190);
+x.font='90px sans-serif';x.fillText(face,315,330);
+// mochi
+let g=x.createRadialGradient(300,600,50,360,650,260);g.addColorStop(0,'#fff7e6');g.addColorStop(1,'#f2c48d');
+x.fillStyle=g;x.beginPath();x.ellipse(360,650,240,200,0,0,7);x.fill();
+x.fillStyle='#c96f3b';x.font='40px sans-serif';x.fillText(state==='cut'?'划一刀切开它！':`馅料：${fill} ${result}`,210,960);
+if(line){x.strokeStyle='#ffdf6b';x.lineWidth=8;x.beginPath();x.moveTo(line[0],line[1]);x.lineTo(line[2],line[3]);x.stroke();
+// strands
+x.strokeStyle='#fff3d6';x.lineWidth=3;for(let i=0;i<10;i++){x.beginPath();x.moveTo(260+i*20,600);x.quadraticCurveTo(360,650+Math.sin(i)*40,460-i*10,700);x.stroke()}}
+if(state==='done'){x.fillStyle='#e6452e';x.beginPath();x.roundRect(210,1020,300,90,45);x.fill();x.fillStyle='#fff';x.font='40px sans-serif';x.fillText(order>=10?'再来一局':'下一单',290,1080)}}
+let sx,sy;function pos(e){let r=cv.getBoundingClientRect();return[(e.clientX-r.left)*720/r.width,(e.clientY-r.top)*1280/r.height]}
+cv.onpointerdown=e=>{let p=pos(e);if(state==='done'&&p[1]>1020){order=order>=10?1:order+1;if(order===1)score=0;state='cut';line=null;face='😐';draw();return}sx=p[0];sy=p[1]};
+cv.onpointerup=e=>{if(state!=='cut')return;let p=pos(e);line=[sx,sy,p[0],p[1]];
+// fairness: distance of line midpoint from center + angle
+let mx=(sx+p[0])/2,my=(sy+p[1])/2,d=Math.hypot(mx-360,my-650),dev=Math.min(50,d/4);
+fill=['豆沙','芝士','黑芝麻','金箔馅'][Math.floor(Math.random()*4)];
+if(dev<=2){result='完美！差'+dev.toFixed(1)+'%';face='😍';score+=100}else if(dev<=6){result='合格 差'+dev.toFixed(1)+'%';face='😊';score+=60}else{result='切歪了 差'+dev.toFixed(1)+'%';face='😒';score+=20}
+state='done';draw()};draw();
+</script></body></html>
