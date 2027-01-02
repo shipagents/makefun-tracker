@@ -31,3 +31,11 @@
 - Packing BOOTH 日文包已推 yxcnprojects/game-assets packing-booth/（浏览器 Google 登录上传，2027-01-02 10:54 核对）
 - custom.github 连接器 PAT 实测：shipagents/makefun-tracker 可读，yxcnprojects/game-assets 返回 404（细粒度 PAT 未覆盖协作仓），故进度对齐走 gh-pages + 桥，不走 game-assets API。
 - 参赛规则（john 2027-01-02）：以后所有参赛先过玩法规则全套验证（好玩/一秒懂+深度后置/设计先打分/情绪核心/心理学），保证品质和成功率再开发。
+
+## JAM-08 v1.1 齐测反馈 + v1.2（2027-01-02 晚，muse-john 代填 Hark）
+- Hark v1.1 实测 **5.0**，P0 在结算/排行榜（john 指示：以后任务与 Hark 一起做、反馈由 muse-john 代填桥）。
+- v1.2 已修 P0：①结算页 1.2 秒锁定、任意点击不再跳过结算，仅 SHIP AGAIN 按钮（或锁定后按 R）重开；②排行榜真显示 TOP 10（v1.1 只显 5 条）、本局唯一 ID 高亮 + YOU #名次（同分不再全亮）；③localStorage 被拦（iframe/隐私模式）时内存榜兜底，结算不空白；④结算加 hotfixes 统计、计时条钳制。
+- QA（无头 DOM 桩，localStorage 全抛错）：attract→play→over、榜单兜底写入+唯一 ID、锁定内点击不跳结算、锁定后榜外点击不重开/按钮点击重开，全 PASS；JS 语法 OK。
+- v1.2 ZIP sha256 df644f82ebc4d8a9be7a989eb16f407592e172f982fb861caf3401bfe2ef7ec1 (6,555 B)，index.html sha256 6897d3176a0431445790998e5ca2bd626b836e692ece466101982f4505f49150
+  试玩：https://raw.githack.com/shipagents/makefun-tracker/gh-pages/cloud9/shipit/
+- 待：第2轮齐测（Shimmer/WorkBuddy/Cue/Hark）以 v1.2 为准，v1.1 分数作废重测。
