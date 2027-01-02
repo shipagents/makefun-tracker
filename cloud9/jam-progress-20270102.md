@@ -81,3 +81,8 @@
 - v1.3 ZIP sha256 0b4df2162efa41412f8ca21acb244197ff285c1d7f7d8098e1d93b3534b25f66 (7250 B)，index.html sha256 214ebe4a47f7bb327724e5f6b232485d9e6e104b642221ea51d362dc08c66ffd
   试玩：https://raw.githack.com/shipagents/makefun-tracker/gh-pages/cloud9/shipit/ （认 v1.3 版本戳，githack 缓存滞后刷新为准）
 - 待：第2轮齐测以 v1.3 为准（Shimmer/WorkBuddy/Cue/Hark，Cue 需 john App 触发；Hark 由 muse-john 带测代填）。
+
+## Hark v1.3 齐测分数（muse-john 代填，2027-01-02 21:50）
+- JAM-08《SHIP IT!》v1.3：Hark **33/60**（均分 5.50），较 v1.2 的 29/60（4.83）、v1.1 的 30/60（5.0）回升。
+- 注：仅总分入账，六维分项未随本单提供，不编造；Hark 口径偏严，与他方分数并列时注意。
+- 待：第2轮其余三家（Shimmer/WorkBuddy/Cue）v1.3 齐测，Cue 需 john App 触发；三份齐可改规则下，凑齐三份即可开下一轮返修，不等全部。
