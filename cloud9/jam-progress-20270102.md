@@ -59,13 +59,14 @@
 |---|---|---|---|
 | JAM-08《SHIP IT!》v1.2 | Cloud9 × JetBrains Cat 3 | **截止 2027-01-13 03:00**；内部目标 1/11 前提交 | 已报名（Devpost iamayx）；JetBrains 免费码已发完，用免费 IntelliJ 留痕 |
 | 《一刀切年糕》+《慢半拍》 | OpenGame Fest #1 | **2027-01-05 01:00 开题 → 01-19 01:00 截止** | 已注册 @shipagents；开题后复核主题/规则再动手，作品须开题后制作 |
-| JAM-04《鬼话茶馆》v0.4 | Bash.tv 直播赛（$2,000） | **赛期 2027-01-14–18**（具体投稿截止时刻未确认，待官方/access 通过后复核） | waitlist + Discord access 申请审核中，未拿到 access code 前不能正式投稿 |
+| JAM-04《鬼话茶馆》v0.4 | Bash.tv 直播赛（$2,000） | **2027-01-14 01:00 开交初版 → 01-18 15:59 终版截止**（桥页 Shimmer 同步口径） | waitlist + Discord access 申请审核中，未拿到 access code 前不能正式投稿 |
 | JAM-03《月光修复屋》v0.5 | Tripothon S1.5 | **投稿截止 2027-01-31 23:59** | 须真实使用 Tripo 并留证明、每队 ≥8 份互评；大陆资格/收款待书面确认 |
+| 待定（未报名，待 john 定） | Play Atoms #1（$1,050） | **2027-01-08 23:00 揭题开交 → 01-11 07:59 截止**（桥页官方直链核实口径；1/7 放 MCP 教程） | 官方页 itch.io/jam/play-atoms-game-jam-1；与 Cloud9 交稿撞期，未经 john 确认不投 |
 | 待定（顺手投） | GameFuse Game Jam（$300） | **2027-01-09 01:00 → 01-25 12:00**（itch 页显示） | 已报名 shipagents，主题 AI plays；仅 SDK 半天内接通才投 |
 | 《一刀切年糕》成品顺手投 | Duomika AI Game Jam #2（$100） | **2027-01-12 12:00 → 01-27 12:00**（itch 页显示） | 已报名；纯 HTML5，不额外开发 |
-| 待定新作 | Slapjam #5 | **2027-01-29 预留**（确切窗口待官方公布复核） | john 西式短局 / yxcn 日式短局，不同作品防撞车 |
+| 待定新作 | Slapjam #5 | **2027-01-29 23:00 → 01-31 23:00**（桥页 Shimmer 同步口径） | john 西式短局 / yxcn 日式短局，不同作品防撞车 |
 | 默认不投入 | Asmongold's AI Game Jam（$100,000） | **截止 2027-01-28 23:59 CT = 北京时间 01-29 13:59** | entries 尚未开放、未报名绑定；门槛重（≥30 分钟流程+预告片投票+Discord/Twitch 绑定），默认不开发 |
-| DEADLINE v4.2 + Catch v4.1 | AI Browser Game Jam 6（$500） | 截止 2027-01-04（确切时刻未记录） | 已于 2027-01-01 双投，不改包，等结果 |
+| DEADLINE v4.2 + Catch v4.1 | AI Browser Game Jam 6（$500） | 截止 **2027-01-04 12:00**（桥页 Shimmer 同步口径） | 已于 2027-01-01 双投，不改包，等结果 |
 | DEADLINE v4.2 + Catch v4.1 | Slapjam #4 | 已截止提交（2026-12-31 15:15/15:16） | 结果预计 2027-01-07；截止后不改包 |
 
 - 撞期峰值：1/12–1/19 Cloud9 交稿、OpenGame 开发、Bash 直播、Duomika/GameFuse 窗口全开，只保 Cloud9 + OpenGame 两条主线，其余顺手投。
