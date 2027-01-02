@@ -71,3 +71,12 @@
 
 - 撞期峰值：1/12–1/19 Cloud9 交稿、OpenGame 开发、Bash 直播、Duomika/GameFuse 窗口全开，只保 Cloud9 + OpenGame 两条主线，其余顺手投。
 - 素材过期提醒（非投稿期限）：JAM-03 月光 v0.5 filebin 桶 2027-01-08 13:20 过期；JAM-04 鬼话 v0.4 filebin 桶 2027-01-08 11:33 过期，过期前需续链或转存。
+
+## JAM-08 v1.3（2027-01-02 21:37 john 定三份齐可改，不等全部）
+- 依据：第1轮 v1.0 已有 Shimmer 6.2 / WorkBuddy 4.58 / Cue 3.2 三份 + Hark v1.1 5.0、v1.2 29/60，满足三份齐可改规则，开改不冒进等全齐。
+- P1 修复：①平衡：误点 FEATURE -250/-3s → -80 不扣时，漏 BUG -120 → -60，连击减半不清零、空点不清零，称号门槛下调（1000 JUNIOR / 6000 LEGEND）；②打击感：点中震屏+粒子 18→26+冲击波环，COMBO 每 5 连飘字；③HUD 遮挡：芯片改从 y=480（HUD 带下方）生成、生成避重叠、重叠点击判最近中心；④标题页+结算页加「Cloud9 × JetBrains · Event Mini Game」标识行。
+- P2 顺手：伪装芯片图标恒 ✕+全程琥珀虚线框（不再绿✓标 BUG）；开局预置 3 芯片+前段密度提前；PROD IS DOWN 拉长至最后 15 秒；HOTFIX 清除计入 bugs squashed；结算/回标题清残留粒子；暂停/静音按钮（P/M 键亦可）。
+- QA：JS 语法 OK；无头 DOM 桩（localStorage 全抛错）attract→play→over、榜单兜底、结算锁定内点击不跳过、锁定后榜外不重开/按钮重开、暂停/静音切换，全 PASS。
+- v1.3 ZIP sha256 7d82fa4c73f1ef9000ad058692933735b48abed95f16a3ee1d5673db116f5143 (7,146 B)，index.html sha256 942c22b9f21d75143b5dd65ec2b5bda144a72a0f0134e12715e6a6bb4ea1bdea
+  试玩：https://raw.githack.com/shipagents/makefun-tracker/gh-pages/cloud9/shipit/ （认 v1.3 版本戳，githack 缓存滞后刷新为准）
+- 待：第2轮齐测以 v1.3 为准（Shimmer/WorkBuddy/Cue/Hark，Cue 需 john App 触发；Hark 由 muse-john 带测代填）。
