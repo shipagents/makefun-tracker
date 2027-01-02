@@ -39,3 +39,11 @@
 - v1.2 ZIP sha256 df644f82ebc4d8a9be7a989eb16f407592e172f982fb861caf3401bfe2ef7ec1 (6,555 B)，index.html sha256 6897d3176a0431445790998e5ca2bd626b836e692ece466101982f4505f49150
   试玩：https://raw.githack.com/shipagents/makefun-tracker/gh-pages/cloud9/shipit/
 - 待：第2轮齐测（Shimmer/WorkBuddy/Cue/Hark）以 v1.2 为准，v1.1 分数作废重测。
+
+## Hark v1.1 完整反馈（muse-john 代填，2027-01-02 20:01 同步 GitHub）
+- 版本戳 v1.1，共 5 局，2 局打满 90 秒。六维：卖相7 / 动作6 / 手感5 / 打击感4 / 平衡4 / 可投稿4，总分 30/60，均分 **5.0**。
+- P0：结算页被时间到点击吃掉、直接开新局看不到分数与 Top 10（2 局均如此）；成绩未进榜，80 分后标题页仍 BEST 0，Top 10 不能填名字、全是同日「0」。
+- P1：芯片被 logo/SCORE/计时条遮挡点不到；芯片重叠误判；+40 对漏 −120、误点 −250 且扣 3 秒，分数易清零、称号恒 INTERN；伪装仅靠颜色、出现过绿✓标 BUG；扣分提示裁切/重叠；无震屏/粒子/连击字样；无 JetBrains/Cloud9 标识。
+- P2：结算统计疑似对不上、best combo 恒 1；阶段横幅挡下落区、伪装约 40 秒才开始、PROD IS DOWN 仅约 2 秒；残留芯片飘标题页；宽屏黑边、无暂停/静音/无障碍。
+- Hark 结论：现在不能投稿；最先修「结算 → 排行榜」（时间到前 1 秒不响应、仅 SHIP AGAIN/R 重开、成绩写入 BEST/Top 10 并支持 3 字符名字）——v1.2 已修结算锁定/真 TOP10/内存榜兜底，名字输入与 P1 平衡/打击感/HUD 遮挡/JetBrains 标识未动，待 john 确认第2轮口径，不冒进。
+- 第1轮 v1.0 桥上最新：3/4（Shimmer 6.2 / WorkBuddy 4.58 / Cue 3.2 五维手感未验，一致不可投）；Hark v1.0 无正式回写，以上为 v1.1 实测。
